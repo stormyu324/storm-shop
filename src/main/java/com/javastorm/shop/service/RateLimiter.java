@@ -105,6 +105,25 @@ public class RateLimiter {
         return tryAcquireLocal(clientKey);
     }
 
+    /** 只查询、不计数：这个访客最近 10 分钟的次数是否已经到上限。 */
+    public boolean isLimited(String clientKey) {
+        Instant now = clock.instant();
+        if (redis != null) {
+            String cKey = "storm:rl:" + namespace + ":client:" + clientKey;
+            redis.opsForZSet().removeRangeByScore(cKey, Double.NEGATIVE_INFINITY, now.minus(WINDOW).toEpochMilli());
+            Long count = redis.opsForZSet().zCard(cKey);
+            return count != null && count >= perClient;
+        }
+        synchronized (this) {
+            Deque<Instant> q = hits.get(clientKey);
+            if (q == null) {
+                return false;
+            }
+            q.removeIf(t -> t.isBefore(now.minus(WINDOW)));
+            return q.size() >= perClient;
+        }
+    }
+
     private String tryAcquireRedis(String clientKey) {
         Instant now = clock.instant();
         LocalDate today = LocalDate.ofInstant(now, ZoneId.systemDefault());

@@ -96,8 +96,9 @@ public class PaymentController {
             flow.handleWebhook(stripe.parseWebhook(payload, signature));
             return ResponseEntity.ok("ok");
         } catch (BusinessException e) {
+            // 具体原因（签名不对、没配置密钥等）只写日志，不返回给调用方，免得外人借此探知配置情况
             log.warn("拒绝 Stripe webhook：{}", e.getMessage());
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body("invalid webhook");
         }
     }
 }
