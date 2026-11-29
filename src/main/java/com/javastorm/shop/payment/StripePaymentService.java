@@ -151,6 +151,9 @@ public class StripePaymentService {
         if (order.getShippingFee() != null && order.getShippingFee().signum() > 0) {
             params.addLineItem(lineItem(english ? "Shipping" : "运费", order.getShippingFee(), 1, currency));
         }
+        if (order.getTaxAmount().signum() > 0) {
+            params.addLineItem(lineItem(english ? "Sales tax" : "销售税", order.getTaxAmount(), 1, currency));
+        }
         return breakers.execute("stripe", () -> {
             try {
                 Session session = client.v1().checkout().sessions().create(params.build());

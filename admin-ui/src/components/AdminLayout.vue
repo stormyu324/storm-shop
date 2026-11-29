@@ -11,8 +11,10 @@
         <el-menu-item v-if="can('CATALOG')" index="/import"><el-icon><Upload /></el-icon><template #title>批量导入</template></el-menu-item>
         <el-menu-item v-if="can('CATALOG')" index="/export"><el-icon><Promotion /></el-icon><template #title>平台导出</template></el-menu-item>
         <el-menu-item v-if="can('SUPPORT')" index="/orders"><el-icon><Tickets /></el-icon><template #title>订单</template></el-menu-item>
+        <el-menu-item v-if="can('SUPPORT')" index="/invoices"><el-icon><Postcard /></el-icon><template #title>发票</template></el-menu-item>
         <el-menu-item v-if="can('CATALOG')" index="/categories"><el-icon><Menu /></el-icon><template #title>分类</template></el-menu-item>
         <el-menu-item v-if="can('CATALOG')" index="/shipping"><el-icon><Van /></el-icon><template #title>运费</template></el-menu-item>
+        <el-menu-item v-if="can('ADMIN')" index="/tax-rates"><el-icon><Coin /></el-icon><template #title>销售税</template></el-menu-item>
         <el-menu-item v-if="can('OPERATIONS')" index="/coupons"><el-icon><Ticket /></el-icon><template #title>优惠券</template></el-menu-item>
         <el-menu-item v-if="can('OPERATIONS')" index="/analytics"><el-icon><DataAnalysis /></el-icon><template #title>运营数据</template></el-menu-item>
         <el-menu-item v-if="can('ADMIN')" index="/staff"><el-icon><UserFilled /></el-icon><template #title>员工权限</template></el-menu-item>

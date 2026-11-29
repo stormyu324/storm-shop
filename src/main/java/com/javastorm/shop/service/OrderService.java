@@ -44,10 +44,12 @@ public class OrderService {
     private final CouponService coupons;
     private final AfterSaleRepository afterSales;
     private final ShopMetrics metrics;
+    private final TaxService taxes;
 
     public OrderService(ProductRepository products, OrderRepository orders, Pricing pricing,
                         ShippingService shipping, OrderMailService mail, AfterSaleRepository afterSales,
-                        CouponService coupons, ShopMetrics metrics) {
+                        CouponService coupons, ShopMetrics metrics, TaxService taxes) {
+        this.taxes = taxes;
         this.metrics = metrics;
         this.coupons = coupons;
         this.afterSales = afterSales;
@@ -150,6 +152,13 @@ public class OrderService {
         }
         order.addShippingFee(quote.fee());
         coupons.reserve(order, form.getCouponCode());
+        // 销售税：按收货国家 / 州，对优惠后的商品金额（税率设置了运费计税时加上运费）计税
+        order.setShipRegion(TaxService.normalizeRegion(form.getRegion()));
+        TaxService.Tax tax = taxes.forOrder(form.getCountry(), form.getRegion(),
+                order.getItemsTotal().subtract(order.getDiscountAmount()), order.getShippingFee());
+        if (tax.amount().signum() > 0) {
+            order.applyTax(tax.amount());
+        }
         if (order.getTotal().signum() == 0) {
             order.setStatus(OrderStatus.PAID);
             order.setPaidAt(LocalDateTime.now());

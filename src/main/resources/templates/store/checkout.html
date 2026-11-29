@@ -18,9 +18,13 @@
                 <td colspan="2" class="num muted" th:text="#{checkout.shippingFee}">运费</td>
                 <td class="num" id="shippingFee" th:text="${!cart.deliverable} ? '—' : (${cart.shipping.signum() == 0} ? #{cart.shippingFree} : ${@pricing.format(cart.shipping, cart.currency)})"></td>
             </tr>
+            <tr id="taxRow" th:hidden="${tax.amount().signum() == 0}">
+                <td colspan="2" class="num muted" th:text="#{checkout.tax}">销售税</td>
+                <td class="num" id="taxAmount" th:text="${@pricing.format(tax.amount(), cart.currency)}"></td>
+            </tr>
             <tr>
                 <td colspan="2" class="num"><strong th:text="#{checkout.total}">合计</strong></td>
-                <td class="num price" id="grandTotal" th:text="${@pricing.format(cart.total, cart.currency)}"></td>
+                <td class="num price" id="grandTotal" th:text="${@pricing.format(cart.total.add(tax.amount()), cart.currency)}"></td>
             </tr>
             <tr>
                 <td colspan="3" class="num free-hint" id="freeHint"
@@ -55,6 +59,12 @@
                 <option th:each="c : ${countries}" th:value="${c.code}" th:text="${c.name}"></option>
             </select>
             <div class="err" th:errors="*{country}"></div>
+        </div>
+        <div class="field">
+            <label for="region" th:text="#{checkout.region}">州 / 省</label>
+            <input id="region" th:field="*{region}" maxlength="20" autocomplete="address-level1"
+                   th:placeholder="#{checkout.regionHint}">
+            <p class="muted" id="regionNotice" th:hidden="${!tax.regionRequired()}" th:text="#{error.tax.regionRequired}"></p>
             <div class="alert error" id="shipNotice" th:style="${cart.deliverable} ? 'display:none' : ''"
                  th:text="${cart.deliverable} ? '' : #{error.shipping.unavailable(${T(com.javastorm.shop.service.Countries).name(cart.country, #locale)})}"></div>
         </div>

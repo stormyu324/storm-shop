@@ -1,5 +1,6 @@
 package com.javastorm.shop.web;
 
+import com.javastorm.shop.service.TaxService;
 import com.javastorm.shop.config.LocaleConfig;
 import com.javastorm.shop.domain.Currency;
 import com.javastorm.shop.domain.CustomerOrder;
@@ -55,12 +56,15 @@ public class CartController {
     private final HttpSession session;
     private final Pricing pricing;
     private final CouponService coupons;
+    private final TaxService taxes;
     private final MemberService members;
 
     public CartController(Cart cart, OrderService orderService, ProductRepository products,
                           MessageSource messages, GlobalModelAdvice advice, PaymentGatewayRegistry gateways,
                           PaymentFlow paymentFlow, SiteUrls siteUrls, OrderPlacer orderPlacer,
-                          HttpSession session, Pricing pricing, CouponService coupons, MemberService members) {
+                          HttpSession session, Pricing pricing, CouponService coupons, MemberService members,
+                          TaxService taxes) {
+        this.taxes = taxes;
         this.coupons = coupons;
         this.members = members;
         this.siteUrls = siteUrls;
@@ -125,6 +129,7 @@ public class CartController {
             form.setEmail(member.getEmail());
         }
         model.addAttribute("cart", view);
+        model.addAttribute("tax", taxes.quote(view.country(), null, view.subtotal(), view.shipping()));
         model.addAttribute("form", form);
         model.addAttribute("countries", Countries.list(LocaleContextHolder.getLocale()));
         return "store/checkout";
@@ -133,7 +138,8 @@ public class CartController {
     /** 结账页切换国家时重新计算运费（页面上用 JavaScript 调用）。 */
     @GetMapping("/checkout/shipping")
     @ResponseBody
-    public Map<String, Object> shippingFor(@RequestParam String country, @RequestParam(required = false) String couponCode) {
+    public Map<String, Object> shippingFor(@RequestParam String country, @RequestParam(required = false) String couponCode,
+                                           @RequestParam(required = false) String region) {
         if (Countries.isValid(country)) {
             session.setAttribute(SHIP_COUNTRY, country.toUpperCase(Locale.ROOT));
         }
@@ -152,7 +158,10 @@ public class CartController {
             body.put("couponError", e.getMessage());
         }
         body.put("discount", discount.signum() > 0 ? pricing.format(discount, view.currency()) : null);
-        body.put("total", pricing.format(view.total().subtract(discount), view.currency()));
+        TaxService.Tax tax = taxes.quote(view.country(), region, view.subtotal().subtract(discount), view.shipping());
+        body.put("tax", tax.amount().signum() > 0 ? pricing.format(tax.amount(), view.currency()) : null);
+        body.put("regionRequired", tax.regionRequired());
+        body.put("total", pricing.format(view.total().subtract(discount).add(tax.amount()), view.currency()));
         body.put("freeHint", view.freeRemaining() == null ? null
                 : messages.getMessage("cart.freeShippingHint",
                 new Object[]{pricing.format(view.freeRemaining(), view.currency())}, locale));
@@ -187,6 +196,7 @@ public class CartController {
         model.addAttribute("countries", Countries.list(LocaleContextHolder.getLocale()));
         if (binding.hasErrors()) {
             model.addAttribute("cart", view);
+            model.addAttribute("tax", taxes.quote(view.country(), form.getRegion(), view.subtotal(), view.shipping()));
             return "store/checkout";
         }
         try {
@@ -206,7 +216,9 @@ public class CartController {
             flash.addFlashAttribute("order", order);
             return "redirect:/order-success";
         } catch (BusinessException e) {
-            model.addAttribute("cart", view());
+            CartView current = view();
+            model.addAttribute("cart", current);
+            model.addAttribute("tax", taxes.quote(current.country(), form.getRegion(), current.subtotal(), current.shipping()));
             model.addAttribute("error", advice.message(e));
             return "store/checkout";
         }

@@ -95,6 +95,14 @@ public class CustomerOrder {
 
     private Boolean couponReleased;
 
+    /** 收货州 / 省（美国等按州收税的国家用），只用于计算销售税。 */
+    @Column(length = 20)
+    private String shipRegion;
+
+    /** 销售税（已计入 total）。 */
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal taxAmount = BigDecimal.ZERO;
+
     /** 累计已退款金额（支持多次部分退款）；等于订单总额时订单变为“已退款”。 */
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal refundedAmount = BigDecimal.ZERO;
@@ -213,7 +221,7 @@ public class CustomerOrder {
 
     /** 商品金额（不含运费）。 */
     public BigDecimal getItemsTotal() {
-        return total.add(getDiscountAmount()).subtract(getShippingFee());
+        return total.add(getDiscountAmount()).subtract(getShippingFee()).subtract(getTaxAmount());
     }
 
     public BigDecimal getRefundedAmount() {
@@ -222,6 +230,24 @@ public class CustomerOrder {
 
     public void setRefundedAmount(BigDecimal refundedAmount) {
         this.refundedAmount = refundedAmount;
+    }
+
+    public String getShipRegion() {
+        return shipRegion;
+    }
+
+    public void setShipRegion(String shipRegion) {
+        this.shipRegion = shipRegion;
+    }
+
+    public BigDecimal getTaxAmount() {
+        return taxAmount == null ? BigDecimal.ZERO : taxAmount;
+    }
+
+    /** 计入销售税；只能在下单时（优惠和运费之后）调用一次。 */
+    public void applyTax(BigDecimal tax) {
+        this.taxAmount = tax;
+        this.total = this.total.add(tax);
     }
 
     /** 还能退多少钱。 */

@@ -1,5 +1,10 @@
 package com.javastorm.shop.api;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
+import com.javastorm.shop.service.InvoiceService;
 import org.springframework.web.bind.annotation.PathVariable;
 import com.javastorm.shop.repository.OrderRepository;
 import com.javastorm.shop.service.OrderAccessService;
@@ -32,9 +37,11 @@ public class CustomerOrderApi {
     private final OrderRepository orders;
     private final ApiMapper mapper;
     private final OrderCareService care;
+    private final InvoiceService invoices;
 
     public CustomerOrderApi(
-            OrderAccessService access, OrderRepository orders, ApiMapper mapper, OrderCareService care) {
+            OrderAccessService access, OrderRepository orders, ApiMapper mapper, OrderCareService care, InvoiceService invoices) {
+        this.invoices = invoices;
         this.access = access;
         this.orders = orders;
         this.mapper = mapper;
@@ -49,6 +56,30 @@ public class CustomerOrderApi {
             @Pattern(regexp = "[0-9]{6}") @NotNull String code) {}
 
     public record Reason(@NotBlank @Size(max = 1000) String reason) {}
+
+    /** 发票申请：titleType 为 PERSONAL 个人或 COMPANY 企业（企业需要税号）。 */
+    public record InvoiceApplication(@NotBlank @Pattern(regexp = "PERSONAL|COMPANY") String titleType,
+                                     @NotBlank @Size(max = 200) String title,
+                                     @Size(max = 50) String taxNo,
+                                     @NotBlank @Email @Size(max = 254) String email) {}
+
+    @PostMapping("/current/invoice")
+    public InvoiceService.InvoiceView requestInvoice(@Valid @RequestBody InvoiceApplication req, HttpSession session) {
+        return invoices.request(authorized(session), req.titleType(), req.title(), req.taxNo(), req.email());
+    }
+
+    @GetMapping("/current/invoice/file")
+    public ResponseEntity<byte[]> invoiceFile(HttpSession session) {
+        return pdf(invoices.fileForOrder(authorized(session)));
+    }
+
+    public static ResponseEntity<byte[]> pdf(InvoiceService.InvoiceFile f) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(f.fileName(), java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                .body(f.data());
+    }
 
     public record ReturnShipment(@NotBlank @Size(max = 100) String carrier,
                                  @NotBlank @Size(max = 100) String trackingNumber) {}
@@ -103,11 +134,11 @@ public class CustomerOrderApi {
     @GetMapping("/current")
     public Map<String, Object> current(HttpSession session) {
         Long id = authorized(session);
-        return Map.of(
-                "order",
-                mapper.adminOrder(orders.findById(id).orElseThrow(this::forbidden)),
-                "cases",
-                care.cases(id));
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("order", mapper.adminOrder(orders.findById(id).orElseThrow(this::forbidden)));
+        body.put("cases", care.cases(id));
+        body.put("invoice", invoices.forOrder(id).orElse(null));
+        return body;
     }
 
     @PostMapping("/current/after-sales")
