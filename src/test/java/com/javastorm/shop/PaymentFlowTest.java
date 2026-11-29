@@ -194,7 +194,9 @@ class PaymentFlowTest {
         when(stripe.parseWebhook(eq("payload"), eq("bad"))).thenThrow(new BusinessException("Stripe webhook 签名校验失败"));
 
         mvc.perform(post("/stripe/webhook").content("payload").header("Stripe-Signature", "bad"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                // 不把内部原因（签名校验失败、没配置密钥等）返回给调用方
+                .andExpect(content().string("invalid webhook"));
         assertThat(onlyOrder().getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
 
         // 没有 CSRF token 也能收到（Stripe 服务器发来的）

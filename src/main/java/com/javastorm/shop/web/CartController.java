@@ -1,5 +1,7 @@
 package com.javastorm.shop.web;
 
+import jakarta.servlet.http.HttpServletRequest;
+import com.javastorm.shop.service.CouponProbeGuard;
 import com.javastorm.shop.service.TaxService;
 import com.javastorm.shop.config.LocaleConfig;
 import com.javastorm.shop.domain.Currency;
@@ -57,13 +59,15 @@ public class CartController {
     private final Pricing pricing;
     private final CouponService coupons;
     private final TaxService taxes;
+    private final CouponProbeGuard couponGuard;
     private final MemberService members;
 
     public CartController(Cart cart, OrderService orderService, ProductRepository products,
                           MessageSource messages, GlobalModelAdvice advice, PaymentGatewayRegistry gateways,
                           PaymentFlow paymentFlow, SiteUrls siteUrls, OrderPlacer orderPlacer,
                           HttpSession session, Pricing pricing, CouponService coupons, MemberService members,
-                          TaxService taxes) {
+                          TaxService taxes, CouponProbeGuard couponGuard) {
+        this.couponGuard = couponGuard;
         this.taxes = taxes;
         this.coupons = coupons;
         this.members = members;
@@ -139,7 +143,8 @@ public class CartController {
     @GetMapping("/checkout/shipping")
     @ResponseBody
     public Map<String, Object> shippingFor(@RequestParam String country, @RequestParam(required = false) String couponCode,
-                                           @RequestParam(required = false) String region) {
+                                           @RequestParam(required = false) String region,
+                                           HttpServletRequest http) {
         if (Countries.isValid(country)) {
             session.setAttribute(SHIP_COUNTRY, country.toUpperCase(Locale.ROOT));
         }
@@ -153,7 +158,8 @@ public class CartController {
         // 优惠码无效时不影响运费和合计的显示，只在优惠码旁边提示原因（这是 JSON 接口，不能抛出走错误页）
         BigDecimal discount = BigDecimal.ZERO;
         try {
-            discount = coupons.preview(couponCode, view.subtotal(), view.currency());
+            discount = couponGuard.preview(couponCode, http.getRemoteAddr(),
+                    () -> coupons.preview(couponCode, view.subtotal(), view.currency()));
         } catch (BusinessException e) {
             body.put("couponError", e.getMessage());
         }

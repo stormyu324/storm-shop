@@ -1,5 +1,6 @@
 package com.javastorm.shop.api;
 
+import com.javastorm.shop.service.CouponProbeGuard;
 import com.javastorm.shop.service.Regions;
 import com.javastorm.shop.service.TaxService;
 import com.javastorm.shop.api.ApiExceptionHandler.NotFoundException;
@@ -80,6 +81,7 @@ public class StoreApiController {
     private final OrderPlacer orderPlacer;
     private final PaymentGatewayRegistry paymentGateways;
     private final TaxService taxes;
+    private final CouponProbeGuard couponGuard;
     private final PaymentFlow paymentFlow;
     private final SiteUrls siteUrls;
     private final ApiMapper mapper;
@@ -92,7 +94,8 @@ public class StoreApiController {
                               VariantService variantService, OrderService orderService, OrderPlacer orderPlacer,
                               PaymentGatewayRegistry paymentGateways, PaymentFlow paymentFlow, SiteUrls siteUrls,
                               ApiMapper mapper, Validator validator, OrderSubmissionGuard submissions,
-            CouponService coupons, MemberService members, TaxService taxes) {
+            CouponService coupons, MemberService members, TaxService taxes, CouponProbeGuard couponGuard) {
+        this.couponGuard = couponGuard;
         this.taxes = taxes;
         this.coupons = coupons;
         this.members = members;
@@ -167,7 +170,7 @@ public class StoreApiController {
 
     @PostMapping("/shipping/quote")
     @Operation(summary = "运费试算", description = "按商品、数量和寄往国家计算商品金额、运费和合计")
-    public Quote quote(@Valid @RequestBody QuoteRequest req) {
+    public Quote quote(@Valid @RequestBody QuoteRequest req, HttpServletRequest http) {
         Currency cur = currency(req.currency());
         String country = req.country() == null || req.country().isBlank() ? null : req.country().trim().toUpperCase();
         if (country != null && !Countries.isValid(country)) {
@@ -175,7 +178,8 @@ public class StoreApiController {
         }
         CartView view = orderService.view(cartOf(req.items()), cur, country);
         boolean en = LocaleConfig.isEnglish();
-        BigDecimal discount = coupons.preview(req.couponCode(), view.subtotal(), cur);
+        BigDecimal discount = couponGuard.preview(req.couponCode(), http.getRemoteAddr(),
+                () -> coupons.preview(req.couponCode(), view.subtotal(), cur));
         TaxService.Tax tax = taxes.quote(country, req.region(), view.subtotal().subtract(discount), view.shipping());
         return new Quote(view.lines().stream().map(l -> new QuoteLine(l.product().getId(), l.product().title(en),
                         l.quantity(), l.unitPrice(), l.getSubtotal(), l.isAvailable())).toList(),
