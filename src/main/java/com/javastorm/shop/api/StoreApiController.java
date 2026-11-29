@@ -1,5 +1,6 @@
 package com.javastorm.shop.api;
 
+import com.javastorm.shop.service.TaxService;
 import com.javastorm.shop.api.ApiExceptionHandler.NotFoundException;
 import com.javastorm.shop.api.StoreDtos.CartItem;
 import com.javastorm.shop.api.StoreDtos.CategoryDto;
@@ -77,6 +78,7 @@ public class StoreApiController {
     private final OrderService orderService;
     private final OrderPlacer orderPlacer;
     private final PaymentGatewayRegistry paymentGateways;
+    private final TaxService taxes;
     private final PaymentFlow paymentFlow;
     private final SiteUrls siteUrls;
     private final ApiMapper mapper;
@@ -89,7 +91,8 @@ public class StoreApiController {
                               VariantService variantService, OrderService orderService, OrderPlacer orderPlacer,
                               PaymentGatewayRegistry paymentGateways, PaymentFlow paymentFlow, SiteUrls siteUrls,
                               ApiMapper mapper, Validator validator, OrderSubmissionGuard submissions,
-            CouponService coupons, MemberService members) {
+            CouponService coupons, MemberService members, TaxService taxes) {
+        this.taxes = taxes;
         this.coupons = coupons;
         this.members = members;
         this.submissions = submissions;
@@ -166,10 +169,11 @@ public class StoreApiController {
         CartView view = orderService.view(cartOf(req.items()), cur, country);
         boolean en = LocaleConfig.isEnglish();
         BigDecimal discount = coupons.preview(req.couponCode(), view.subtotal(), cur);
+        TaxService.Tax tax = taxes.quote(country, req.region(), view.subtotal().subtract(discount), view.shipping());
         return new Quote(view.lines().stream().map(l -> new QuoteLine(l.product().getId(), l.product().title(en),
                         l.quantity(), l.unitPrice(), l.getSubtotal(), l.isAvailable())).toList(),
-                view.subtotal(), view.shipping(), view.total().subtract(discount), cur, country,
-                view.deliverable(), view.freeRemaining(), discount);
+                view.subtotal(), view.shipping(), view.total().subtract(discount).add(tax.amount()), cur, country,
+                view.deliverable(), view.freeRemaining(), discount, tax.amount(), tax.regionRequired());
     }
 
     @PostMapping("/orders")
@@ -210,6 +214,7 @@ public class StoreApiController {
         }
         form.setCouponCode(req.couponCode());
         form.setCountry(req.country());
+        form.setRegion(req.region());
         Map<String, String> errors = new LinkedHashMap<>();
         for (ConstraintViolation<CheckoutForm> v : validator.validate(form)) {
             errors.putIfAbsent(v.getPropertyPath().toString(), v.getMessage());

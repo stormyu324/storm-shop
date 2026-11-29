@@ -20,6 +20,22 @@
         <h2 id="order-title"></h2><p id="order-status"></p><p id="order-total"></p><p id="order-address"></p>
         <ul id="order-items"></ul><p id="shipment"></p>
         <a id="tracking" target="_blank" rel="noopener noreferrer" hidden th:text="${en} ? 'Track shipment' : '查看物流'"></a>
+        <section id="invoice-section" hidden>
+            <h2 th:text="${en} ? 'Invoice' : '发票'"></h2>
+            <p id="invoice-status"></p>
+            <a id="invoice-download" class="btn ghost" hidden th:text="${en} ? 'Download invoice (PDF)' : '下载发票（PDF）'"></a>
+            <form id="invoice-form" hidden>
+                <div class="field"><label for="invoice-type" th:text="${en} ? 'Invoice for' : '抬头类型'"></label>
+                    <select id="invoice-type">
+                        <option value="PERSONAL" th:text="${en} ? 'Individual' : '个人'"></option>
+                        <option value="COMPANY" th:text="${en} ? 'Company' : '企业'"></option>
+                    </select></div>
+                <div class="field"><label for="invoice-title" th:text="${en} ? 'Name / company name' : '抬头（个人姓名或公司全称）'"></label><input id="invoice-title" required maxlength="200"></div>
+                <div class="field" id="invoice-taxno-field" hidden><label for="invoice-taxno" th:text="${en} ? 'Tax ID' : '纳税人识别号（统一社会信用代码）'"></label><input id="invoice-taxno" maxlength="50" autocomplete="off"></div>
+                <div class="field"><label for="invoice-email" th:text="${en} ? 'Email for the invoice' : '接收发票的邮箱'"></label><input id="invoice-email" type="email" required maxlength="254" autocomplete="email"></div>
+                <button type="submit" th:text="${en} ? 'Request invoice' : '提交发票申请'"></button>
+            </form>
+        </section>
         <h2 th:text="${en} ? 'After-sales history' : '售后处理记录'"></h2><ul id="cases"></ul>
         <form id="return-shipment" hidden>
             <p class="muted" th:text="${en} ? 'Please ship the item back, then enter the return tracking number here.' : '请把商品寄回，寄出后在这里填写退货物流单号，商家收到后退款。'"></p>

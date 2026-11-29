@@ -54,6 +54,27 @@
         FAILED: ['处理异常，等待商家核查', 'Requires merchant review']
     };
     let returnCaseId = null;
+    const invoiceStates = {
+        REQUESTED: ['已申请，等待商家开具（可以修改后重新提交）', 'Requested. You can still edit it.'],
+        ISSUED: ['已开具', 'Issued'],
+        REJECTED: ['被退回，请修改后重新提交', 'Returned. Please correct and resubmit.']
+    };
+    // 发票：付款后可以申请；被退回或待开具时可以修改；开具后下载
+    function renderInvoice(o, inv) {
+        const payable = o.paidAt && !['CANCELLED', 'REFUNDED'].includes(o.status);
+        el('invoice-section').hidden = !payable && !inv;
+        el('invoice-status').textContent = inv
+            ? text(...invoiceStates[inv.state]) + ' · ' + inv.title + (inv.note ? ' · ' + inv.note : '')
+            : text('付款后可以申请发票。', 'You can request an invoice for this paid order.');
+        el('invoice-download').hidden = !(inv && inv.state === 'ISSUED');
+        el('invoice-download').href = '/api/customer/orders/current/invoice/file';
+        el('invoice-form').hidden = !payable || (inv && inv.state === 'ISSUED');
+        el('invoice-type').value = inv ? inv.titleType : 'PERSONAL';
+        el('invoice-title').value = inv ? inv.title : o.customerName;
+        el('invoice-taxno').value = inv && inv.taxNo ? inv.taxNo : '';
+        el('invoice-email').value = inv ? inv.email : o.email || '';
+        el('invoice-taxno-field').hidden = el('invoice-type').value !== 'COMPANY';
+    }
     async function load() {
         const data = await request('/current');
         const o = data.order;
@@ -64,6 +85,7 @@
         el('order-status').textContent = en ? o.status : o.statusLabel;
         el('order-total').textContent =
             o.currency + ' ' + o.total + (Number(o.discountAmount) > 0 ? ' · 优惠 / Discount ' + o.discountAmount : '') +
+            (Number(o.taxAmount) > 0 ? ' · ' + text('含销售税 ', 'incl. sales tax ') + o.taxAmount : '') +
             (Number(o.refundedAmount) > 0 ? ' · ' + text('已退款 ', 'Refunded ') + o.refundedAmount : '');
         el('order-address').textContent = o.customerName + ' · ' + o.address;
         el('order-items').replaceChildren();
@@ -103,6 +125,7 @@
             active ||
             Number(o.refundableAmount) <= 0 ||
             !['PLACED', 'PAID', 'SHIPPED', 'COMPLETED'].includes(o.status);
+        renderInvoice(o, data.invoice);
         const waiting = data.cases.find((c) => ['AWAITING_RETURN', 'RETURN_SHIPPED'].includes(c.state));
         returnCaseId = waiting ? waiting.id : null;
         el('return-shipment').hidden = !waiting;
@@ -141,6 +164,22 @@
         run(el('after-sales'), async () => {
             await request('/current/after-sales', 'POST', {reason: el('reason').value});
             feedback(text('申请已提交，等待商家审核。', 'Request submitted for merchant review.'));
+            await load();
+        });
+    });
+    el('invoice-type').addEventListener('change', () => {
+        el('invoice-taxno-field').hidden = el('invoice-type').value !== 'COMPANY';
+    });
+    el('invoice-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        run(el('invoice-form'), async () => {
+            await request('/current/invoice', 'POST', {
+                titleType: el('invoice-type').value,
+                title: el('invoice-title').value.trim(),
+                taxNo: el('invoice-taxno').value.trim(),
+                email: el('invoice-email').value.trim()
+            });
+            feedback(text('发票申请已提交，开具后会发邮件通知您。', 'Invoice requested. We will email you when it is ready.'));
             await load();
         });
     });

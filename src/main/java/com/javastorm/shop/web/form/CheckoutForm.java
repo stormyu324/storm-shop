@@ -43,6 +43,18 @@ public class CheckoutForm {
     @Pattern(regexp = "^[A-Za-z]{2}$", message = "{checkout.country.required}")
     private String country;
 
+    /** 收货州 / 省代码（美国等按州收税的国家需要，如 CA），用于计算销售税。 */
+    @Size(max = 20)
+    private String region;
+
+    public String getRegion() {
+        return region;
+    }
+
+    public void setRegion(String region) {
+        this.region = region;
+    }
+
     public String getCountry() {
         return country;
     }

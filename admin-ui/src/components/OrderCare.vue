@@ -14,7 +14,7 @@
       <el-divider />
       <h3>售后申请</h3>
       <p>
-        订单金额 {{ order.currency }} {{ order.total }}，已退 {{ order.refundedAmount || 0 }}，还可退 {{ order.refundableAmount }}。
+        订单金额 {{ order.currency }} {{ order.total }}<template v-if="Number(order.taxAmount) > 0">（含销售税 {{ order.taxAmount }}<template v-if="order.shipRegion">，{{ order.country }}-{{ order.shipRegion }}</template>）</template>，已退 {{ order.refundedAmount || 0 }}，还可退 {{ order.refundableAmount }}。
         可以退全部或部分金额；已发货的可以要求顾客先寄回，收到后再退款并选择要重新入库的商品。
         在线支付由系统原路退款，线下支付需填写退款凭据。
       </p>

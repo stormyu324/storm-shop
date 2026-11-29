@@ -4,13 +4,19 @@
     var select = document.getElementById('country');
     if (!select) return;
     select.addEventListener('change', function () {
-        fetch('/checkout/shipping?country=' + encodeURIComponent(select.value) + '&couponCode=' + encodeURIComponent(document.getElementById('couponCode').value), {headers: {'Accept': 'application/json'}})
+        var region = document.getElementById('region');
+        fetch('/checkout/shipping?country=' + encodeURIComponent(select.value) + '&couponCode=' + encodeURIComponent(document.getElementById('couponCode').value)
+            + '&region=' + encodeURIComponent(region ? region.value : ''), {headers: {'Accept': 'application/json'}})
             .then(function (res) { if (!res.ok) throw new Error('网络错误，请重试 / Network error'); return res.json(); })
             .then(function (d) {
                 document.getElementById('couponFeedback').textContent = d.couponError || '';
                 document.getElementById('couponDiscount').textContent = d.discount ? '优惠 / Discount ' + d.discount : '';
                 document.getElementById('shippingFee').textContent = d.shipping;
                 document.getElementById('grandTotal').textContent = d.total;
+                // 销售税：按国家 / 州计算，没有税时隐藏这一行；按州收税但没填州时提示
+                document.getElementById('taxRow').hidden = !d.tax;
+                document.getElementById('taxAmount').textContent = d.tax || '';
+                document.getElementById('regionNotice').hidden = !d.regionRequired;
                 document.getElementById('freeHint').textContent = d.freeHint || '';
                 var notice = document.getElementById('shipNotice');
                 notice.textContent = d.notice || '';
@@ -18,6 +24,10 @@
                 document.getElementById('submitOrder').disabled = !d.deliverable;
             }).catch(function (e) { document.getElementById('couponFeedback').textContent = e.message; });
     });
+    var regionInput = document.getElementById('region');
+    if (regionInput) {
+        regionInput.addEventListener('change', function () { select.dispatchEvent(new Event('change')); });
+    }
     var apply = document.getElementById('applyCoupon');
     if (apply) {
         apply.addEventListener('click', function () { select.dispatchEvent(new Event('change')); });
