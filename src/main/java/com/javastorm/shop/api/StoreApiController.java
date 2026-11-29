@@ -1,5 +1,6 @@
 package com.javastorm.shop.api;
 
+import com.javastorm.shop.service.Regions;
 import com.javastorm.shop.service.TaxService;
 import com.javastorm.shop.api.ApiExceptionHandler.NotFoundException;
 import com.javastorm.shop.api.StoreDtos.CartItem;
@@ -118,6 +119,12 @@ public class StoreApiController {
     public List<CategoryDto> categories() {
         boolean en = LocaleConfig.isEnglish();
         return categories.findAllByOrderBySortOrderAscIdAsc().stream().map(c -> mapper.category(c, en)).toList();
+    }
+
+    @GetMapping("/regions")
+    @Operation(summary = "州 / 省列表", description = "美国、加拿大的州 / 省代码，结账页用来提示和核对；其他国家返回空列表")
+    public List<Regions.Region> regions(@RequestParam String country) {
+        return Regions.list(country);
     }
 
     @GetMapping("/countries")

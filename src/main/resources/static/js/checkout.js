@@ -24,6 +24,25 @@
                 document.getElementById('submitOrder').disabled = !d.deliverable;
             }).catch(function (e) { document.getElementById('couponFeedback').textContent = e.message; });
     });
+    // 美国、加拿大给出州 / 省代码候选（服务器也会核对，乱填的代码不能下单）
+    function loadRegions() {
+        var list = document.getElementById('region-options');
+        if (!list) return;
+        fetch('/api/regions?country=' + encodeURIComponent(select.value), {headers: {'Accept': 'application/json'}})
+            .then(function (res) { return res.ok ? res.json() : []; })
+            .then(function (regions) {
+                list.replaceChildren();
+                regions.forEach(function (r) {
+                    var option = document.createElement('option');
+                    option.value = r.code;
+                    option.label = r.code + ' · ' + r.name;
+                    list.append(option);
+                });
+            })
+            .catch(function () { list.replaceChildren(); });
+    }
+    select.addEventListener('change', loadRegions);
+    loadRegions();
     var regionInput = document.getElementById('region');
     if (regionInput) {
         regionInput.addEventListener('change', function () { select.dispatchEvent(new Event('change')); });
