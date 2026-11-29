@@ -62,8 +62,9 @@
         </div>
         <div class="field">
             <label for="region" th:text="#{checkout.region}">州 / 省</label>
-            <input id="region" th:field="*{region}" maxlength="20" autocomplete="address-level1"
+            <input id="region" th:field="*{region}" maxlength="20" autocomplete="address-level1" list="region-options"
                    th:placeholder="#{checkout.regionHint}">
+            <datalist id="region-options"></datalist>
             <p class="muted" id="regionNotice" th:hidden="${!tax.regionRequired()}" th:text="#{error.tax.regionRequired}"></p>
             <div class="alert error" id="shipNotice" th:style="${cart.deliverable} ? 'display:none' : ''"
                  th:text="${cart.deliverable} ? '' : #{error.shipping.unavailable(${T(com.javastorm.shop.service.Countries).name(cart.country, #locale)})}"></div>

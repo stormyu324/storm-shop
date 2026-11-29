@@ -46,6 +46,30 @@ public class AnalyticsService {
         return order.getPaidAt() != null;
     }
 
+    /** 收入不含销售税：税是代收代缴的钱，不是商家的收入。 */
+    static BigDecimal revenue(CustomerOrder o) {
+        return o.getTotal().subtract(o.getTaxAmount());
+    }
+
+    /**
+     * 实际退款中属于收入的部分：按订单累计已退金额（含多次部分退款）统计，
+     * 并按税额占订单总额的比例扣掉退回的税。
+     */
+    static BigDecimal refundedRevenue(CustomerOrder o) {
+        BigDecimal refunded = o.getRefundedAmount();
+        // “已退款”就是全额退款（0.1.0 时退的订单没有记录已退金额，V7 迁移已补上；这里再兜底一次）
+        if (o.getStatus() == OrderStatus.REFUNDED) {
+            refunded = refunded.max(o.getTotal());
+        }
+        if (refunded.signum() <= 0 || o.getTotal().signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        if (o.getTaxAmount().signum() <= 0) {
+            return refunded;
+        }
+        return refunded.multiply(revenue(o)).divide(o.getTotal(), 2, RoundingMode.HALF_UP);
+    }
+
     @Cacheable(value = "analytics", key = "#start + ':' + #end")
     @Transactional(readOnly = true)
     public List<Summary> report(LocalDate start, LocalDate end) {
@@ -63,11 +87,10 @@ public class AnalyticsService {
             var list = all.stream().filter(o -> o.getCurrency() == currency).toList();
             var paid = list.stream().filter(AnalyticsService::received).toList();
             BigDecimal gross =
-                    paid.stream().map(CustomerOrder::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+                    paid.stream().map(AnalyticsService::revenue).reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal refunded =
                     paid.stream()
-                            .filter(o -> o.getStatus() == OrderStatus.REFUNDED)
-                            .map(CustomerOrder::getTotal)
+                            .map(AnalyticsService::refundedRevenue)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
             List<Daily> daily = new ArrayList<>();
             for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
@@ -79,11 +102,10 @@ public class AnalyticsService {
                                 day,
                                 rows.size(),
                                 dayPaid.stream()
-                                        .map(CustomerOrder::getTotal)
+                                        .map(AnalyticsService::revenue)
                                         .reduce(BigDecimal.ZERO, BigDecimal::add),
                                 dayPaid.stream()
-                                        .filter(o -> o.getStatus() == OrderStatus.REFUNDED)
-                                        .map(CustomerOrder::getTotal)
+                                        .map(AnalyticsService::refundedRevenue)
                                         .reduce(BigDecimal.ZERO, BigDecimal::add)));
             }
             Map<Long, TopProduct> top = new HashMap<>();

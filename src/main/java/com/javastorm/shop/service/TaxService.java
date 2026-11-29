@@ -47,11 +47,16 @@ public class TaxService {
         }
         String c = country.trim().toUpperCase(Locale.ROOT);
         String r = normalizeRegion(region);
+        boolean regionRequired = false;
+        // 填了一个不存在的州（如 US 的 XX）：当作没填，否则会查不到州税率、少收税
+        if (r != null && !Regions.isValid(c, r)) {
+            r = null;
+            regionRequired = rates.existsByCountryAndRegionIsNotNullAndEnabledTrue(c);
+        }
         TaxRate rate = null;
         if (r != null) {
             rate = rates.find(c, r).filter(TaxRate::isEnabled).orElse(null);
         }
-        boolean regionRequired = false;
         if (rate == null) {
             if (r == null && rates.existsByCountryAndRegionIsNotNullAndEnabledTrue(c)) {
                 regionRequired = true;
@@ -73,7 +78,7 @@ public class TaxService {
     public Tax forOrder(String country, String region, BigDecimal itemsAfterDiscount, BigDecimal shipping) {
         Tax tax = quote(country, region, itemsAfterDiscount, shipping);
         if (tax.regionRequired()) {
-            throw new BusinessException("error.tax.regionRequired", "请填写收货地址所在的州 / 省（如 CA）");
+            throw new BusinessException("error.tax.regionRequired", "请填写收货地址所在州 / 省的正确代码（如 CA）");
         }
         return tax;
     }
@@ -94,6 +99,9 @@ public class TaxService {
         String r = normalizeRegion(region);
         if (r != null && !r.matches("[A-Z0-9-]{1,20}")) {
             throw new BusinessException("州 / 省代码只能是字母、数字和横线，最多 20 位（如 CA）");
+        }
+        if (r != null && !Regions.isValid(c, r)) {
+            throw new BusinessException("「" + r + "」不是 " + c + " 的州 / 省代码");
         }
         if (rate == null || rate.signum() < 0 || rate.compareTo(MAX_RATE) > 0 || rate.scale() > 4) {
             throw new BusinessException("税率必须在 0 到 0.5 之间（7.25% 填 0.0725），最多 4 位小数");

@@ -5,6 +5,7 @@ import com.javastorm.shop.domain.CustomerOrder;
 import com.javastorm.shop.domain.MemberAccount;
 import com.javastorm.shop.domain.OrderStatus;
 import com.javastorm.shop.repository.AfterSaleRepository;
+import com.javastorm.shop.repository.InvoiceRequestRepository;
 import com.javastorm.shop.repository.MemberAddressRepository;
 import com.javastorm.shop.repository.MemberChallengeRepository;
 import com.javastorm.shop.repository.MemberFavoriteRepository;
@@ -26,7 +27,8 @@ import java.util.Set;
  * 会员个人信息的查阅、导出和删除（《个人信息保护法》第 44–47 条、GDPR 第 15 / 17 / 20 条）。
  * <ul>
  *   <li>导出：账户、收货地址、收藏、订单（含收货信息、商品、物流、售后）汇总成一份 JSON；</li>
- *   <li>注销：删除账户、地址、收藏、验证码和邮件记录；订单因记账和售后需要保留，但抹去姓名、电话、地址、邮箱等个人信息。
+ *   <li>注销：删除账户、地址、收藏、验证码、邮件记录和未开具的发票申请；订单因记账和售后需要保留，但抹去姓名、电话、地址、邮箱等个人信息；
+ *       已开具的发票是税务凭证，按规定保留，只抹去接收邮箱。
  *       还有未完成的订单或售后时不能注销（商家需要联系顾客完成履约）。</li>
  * </ul>
  */
@@ -46,11 +48,13 @@ public class MemberPrivacyService {
     private final AfterSaleRepository afterSales;
     private final OrderMailRepository mails;
     private final OrderMailService mail;
+    private final InvoiceRequestRepository invoices;
 
     public MemberPrivacyService(MemberRepository members, MemberAddressRepository addresses,
                                 MemberFavoriteRepository favorites, MemberChallengeRepository challenges,
                                 OrderRepository orders, AfterSaleRepository afterSales, OrderMailRepository mails,
-                                OrderMailService mail) {
+                                OrderMailService mail, InvoiceRequestRepository invoices) {
+        this.invoices = invoices;
         this.members = members;
         this.addresses = addresses;
         this.favorites = favorites;
@@ -102,6 +106,17 @@ public class MemberPrivacyService {
                 "product", i.getProductName(), "unitPrice", i.getUnitPrice(), "quantity", i.getQuantity())).toList());
         row.put("carrier", o.getCarrier());
         row.put("trackingNumber", o.getTrackingNumber());
+        invoices.findByOrderId(o.getId()).ifPresent(inv -> {
+            Map<String, Object> i = new LinkedHashMap<>();
+            i.put("titleType", inv.getTitleType());
+            i.put("title", inv.getTitle());
+            i.put("taxNo", inv.getTaxNo());
+            i.put("email", inv.getEmail());
+            i.put("state", inv.getState());
+            i.put("issuedAt", inv.getIssuedAt() == null ? null : inv.getIssuedAt().toString());
+            // PDF 本身不放进 JSON，已开具的可在订单查询页下载
+            row.put("invoice", i);
+        });
         row.put("afterSales", afterSales.findByOrderIdOrderByIdDesc(o.getId()).stream().map(a -> {
             Map<String, Object> c = new LinkedHashMap<>();
             c.put("reason", a.getReason());
@@ -128,6 +143,14 @@ public class MemberPrivacyService {
             }
         }
         for (CustomerOrder o : mine) {
+            // 发票：没开具或被退回的申请直接删除；已开具的发票是税务凭证，按规定保留抬头、税号和文件，只抹去接收邮箱
+            invoices.findByOrderId(o.getId()).ifPresent(inv -> {
+                if ("ISSUED".equals(inv.getState())) {
+                    inv.setEmail("-");
+                } else {
+                    invoices.delete(inv);
+                }
+            });
             o.setCustomerName(ANONYMIZED);
             o.setPhone("-");
             o.setAddress("-");
