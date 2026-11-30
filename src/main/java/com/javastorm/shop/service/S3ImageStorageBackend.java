@@ -8,6 +8,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -72,7 +74,13 @@ public class S3ImageStorageBackend implements ImageStorageBackend {
                         AwsBasicCredentials.create(accessKey.trim(), secretKey.trim())))
                 .serviceConfiguration(S3Configuration.builder()
                         .pathStyleAccessEnabled(pathStyleAccess)
-                        .build());
+                        // 图片小，直接整体签名上传；不用 aws-chunked 分块，部分兼容存储（如 GCS）不支持
+                        .chunkedEncodingEnabled(false)
+                        .build())
+                // 新版 SDK 默认给每次上传加 CRC32 校验头并改用分块编码，Google Cloud Storage 等兼容存储不认，
+                // 会拒绝上传；改成只在接口要求时才加（与旧版 SDK 的行为一致，AWS S3 照常可用）
+                .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+                .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED);
         if (endpoint != null && !endpoint.isBlank()) {
             builder.endpointOverride(URI.create(endpoint.trim()));
         }
