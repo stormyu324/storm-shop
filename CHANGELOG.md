@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [1.0.3] - 2026-11-30
+
 ### 新增
 - Google Cloud 部署文档（docs/deploy-gcp.md）：一台云服务器直接用集群部署，或 Cloud Run + Cloud SQL + Memorystore 全托管
 - 用 `TRUSTED_PROXIES` 设置可信的公网代理（如云负载均衡），限流和优惠码防试探按顾客真实 IP 计算
@@ -13,6 +15,10 @@
 
 ### 修复
 - 商品图片存到 Google Cloud Storage 等 S3 兼容存储时上传失败（新版 AWS SDK 默认附加的校验头和分块上传这些存储不支持）
+
+### 升级说明（从 1.0.2 升级）
+- 直接升级即可（集群：`./deploy/upgrade.sh v1.0.3`），没有数据库变更
+- 新增的 `TRUSTED_PROXIES` 默认为空，行为和以前一样；只有放在云负载均衡或 CDN 后面时才需要设置（见 docs/deploy-gcp.md）
 
 ## [1.0.2] - 2026-11-29
 
