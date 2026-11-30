@@ -275,7 +275,8 @@ SPRING_PROFILES_ACTIVE=prod ADMIN_PASSWORD=你的强密码 java -jar target/shop
 - 部署在 Nginx 等反向代理后面时，程序从 `X-Forwarded-For` 读取顾客的真实 IP（验证码、AI 导购、下单的限流按每位顾客计算），
   只信任本机和内网地址的代理。Nginx 里加上 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` 和
   `proxy_set_header X-Forwarded-Proto $scheme;`。代理在公网上（例如 CDN 直接连到本程序）时，
-  启动参数加 `--server.tomcat.remoteip.trusted-proxies=代理地址的正则`，否则所有顾客会共用代理的限流额度
+  设环境变量 `TRUSTED_PROXIES=代理地址的正则`，否则所有顾客会共用代理的限流额度。配好后用管理员账号打开
+  `/api/admin/diagnostics/client-ip`，显示的应该是你自己的公网 IP
 
 ### 集群部署（服务器长期营业）
 
@@ -283,6 +284,7 @@ SPRING_PROFILES_ACTIVE=prod ADMIN_PASSWORD=你的强密码 java -jar target/shop
 步骤、HTTPS 证书申请和续期、更换密钥的方法见 [docs/deploy-cluster.md](docs/deploy-cluster.md)。
 上线后的自动备份与恢复演练、监控告警、查日志和告警处理手册见 [docs/operations.md](docs/operations.md)。
 升级前先在预发布环境验证、冒烟测试（`deploy/smoke-test.sh`）和压测（`tools/LoadTest.java`）见 [docs/staging.md](docs/staging.md)。
+部署到 Google Cloud（一台云服务器，或 Cloud Run + Cloud SQL 全托管）见 [docs/deploy-gcp.md](docs/deploy-gcp.md)。
 版本发布、不停业升级和回滚（`deploy/upgrade.sh`）、数据库迁移规则见 [docs/release.md](docs/release.md)；每个版本的改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 测试

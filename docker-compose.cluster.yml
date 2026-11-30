@@ -45,6 +45,8 @@ x-shop-env: &shop-env
   BACKUP_STATUS_FILE: /backups/.last-success
   # 同一 IP 10 分钟内最多下单次数；只在预发布 / 压测环境调大
   ORDER_PER_IP_LIMIT: ${ORDER_PER_IP_LIMIT:-20}
+  # 前面再加 CDN 等公网代理时填代理地址的正则（见 README）；Nginx 直接面对顾客时留空
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
 
 # 应用读取的密钥文件（文件名即变量名；没用到的功能留空文件即可）
 x-shop-secrets: &shop-secrets

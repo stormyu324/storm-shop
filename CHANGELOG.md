@@ -6,6 +6,14 @@
 
 ## [未发布]
 
+### 新增
+- Google Cloud 部署文档（docs/deploy-gcp.md）：一台云服务器直接用集群部署，或 Cloud Run + Cloud SQL + Memorystore 全托管
+- 用 `TRUSTED_PROXIES` 设置可信的公网代理（如云负载均衡），限流和优惠码防试探按顾客真实 IP 计算
+- 管理员诊断接口 `/api/admin/diagnostics/client-ip`：部署后确认服务器认出的是顾客的真实 IP
+
+### 修复
+- 商品图片存到 Google Cloud Storage 等 S3 兼容存储时上传失败（新版 AWS SDK 默认附加的校验头和分块上传这些存储不支持）
+
 ## [1.0.2] - 2026-11-29
 
 ### 修复
