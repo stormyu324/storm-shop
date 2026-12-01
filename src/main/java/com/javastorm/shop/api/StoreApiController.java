@@ -199,8 +199,9 @@ public class StoreApiController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "下单标识长度必须为 1 至 128");
         }
         Currency cur = currency(req.currency());
+        String providerKey = paymentProvider == null ? "" : paymentProvider.trim().toLowerCase(java.util.Locale.ROOT);
         String fingerprint = DigestUtils.md5DigestAsHex(
-                (req.toString() + cur.name()).getBytes(StandardCharsets.UTF_8));
+                (req.toString() + "|" + cur.name() + "|" + providerKey).getBytes(StandardCharsets.UTF_8));
         // 顾客标识：有会话用会话；没有会话（App 等不带 Cookie 的调用方）时只有显式传了 Idempotency-Key 才去重，
         // 不为每个请求新建会话
         HttpSession existing = http.getSession(false);
@@ -242,7 +243,8 @@ public class StoreApiController {
                 ? paymentFlow.startPayment(order, null, siteUrls.baseUrl(), cur == Currency.USD, paymentProvider)
                 : null;
         return new OrderCreated(order.getOrderNo(), order.getStatus().name(), order.getCurrency(),
-                order.getItemsTotal(), order.getShippingFee(), order.getTotal(), paymentUrl, order.getDiscountAmount(), order.getCouponCode());
+                order.getItemsTotal(), order.getShippingFee(), order.getTotal(), paymentUrl,
+                order.getDiscountAmount(), order.getCouponCode(), order.getTaxAmount());
     }
 
     private static Cart cartOf(List<CartItem> items) {

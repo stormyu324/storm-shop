@@ -223,8 +223,15 @@ public class OrderCareService {
             if ("REQUESTED".equals(a.getState())) {
                 a.setRefundAmount(checkedAmount(order, amount));
             } else if (amount != null) {
-                // 退款失败后重新批准时可以改金额
-                a.setRefundAmount(checkedAmount(order, amount));
+                BigDecimal requested = checkedAmount(order, amount);
+                // 仅在支付平台明确返回失败（会换新幂等键）时允许改金额；
+                // 网络/超时等模糊失败重试必须沿用原金额和原幂等键，否则支付平台会拒收或账实不符
+                boolean amountChanged = a.getRefundAmount() == null
+                        || a.getRefundAmount().compareTo(requested) != 0;
+                if (amountChanged && !a.isProviderFailed()) {
+                    throw new BusinessException("退款结果尚不明确，重试时不能修改退款金额，请按原金额核对重试");
+                }
+                a.setRefundAmount(requested);
             }
             if ("REQUESTED".equals(a.getState()) && requireReturn) {
                 a.setReturnRequired(true);

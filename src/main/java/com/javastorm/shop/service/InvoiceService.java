@@ -93,6 +93,11 @@ public class InvoiceService {
     @Transactional
     public InvoiceView issue(Long id, String fileName, byte[] pdf) {
         InvoiceRequest r = invoices.findById(id).orElseThrow(() -> new BusinessException("发票申请不存在"));
+        CustomerOrder order = orders.findForUpdate(r.getOrderId())
+                .orElseThrow(() -> new BusinessException("订单不存在"));
+        if (order.getPaidAt() == null || Set.of(OrderStatus.CANCELLED, OrderStatus.REFUNDED).contains(order.getStatus())) {
+            throw new BusinessException("订单未付款、已取消或已全额退款，不能开具发票");
+        }
         if (pdf == null || pdf.length == 0 || pdf.length > MAX_PDF_BYTES
                 || pdf.length < PDF_MAGIC.length || !Arrays.equals(Arrays.copyOf(pdf, PDF_MAGIC.length), PDF_MAGIC)) {
             throw new BusinessException("请上传 10MB 以内的 PDF 发票文件");
@@ -103,7 +108,6 @@ public class InvoiceService {
         r.setNote(null);
         r.setIssuedAt(LocalDateTime.now());
         r.setUpdatedAt(LocalDateTime.now());
-        CustomerOrder order = orders.findById(r.getOrderId()).orElseThrow();
         mail.enqueue("INVOICE_ISSUED:" + r.getId() + ":" + r.getIssuedAt(), r.getEmail(),
                 "Storm 订单 " + order.getOrderNo() + " 发票已开具 / Invoice issued",
                 "订单 " + order.getOrderNo() + " 的发票已开具（抬头：" + r.getTitle() + "）。\n"

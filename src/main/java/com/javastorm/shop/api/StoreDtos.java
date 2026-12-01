@@ -81,7 +81,7 @@ public final class StoreDtos {
     public record OrderCreated(
             String orderNo, String status, Currency currency,
             BigDecimal itemsTotal, BigDecimal shippingFee, BigDecimal total,
-            @Schema(description = "在线支付时跳转到这个 Stripe 付款页；线下确认的订单为 null") String paymentUrl,
-            BigDecimal discountAmount, String couponCode) {
+            @Schema(description = "在线支付时跳转到这个支付页（Stripe / PayPal）；线下确认的订单为 null") String paymentUrl,
+            BigDecimal discountAmount, String couponCode, BigDecimal taxAmount) {
     }
 }
