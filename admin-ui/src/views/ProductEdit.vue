@@ -100,14 +100,19 @@
               <span class="muted hint">{{ aiHint }}</span>
             </div>
             <el-row :gutter="16">
-              <el-col :sm="16">
+              <el-col :sm="12">
                 <el-form-item label="英文标题" :error="errors.titleEn">
                   <el-input v-model="form.titleEn" maxlength="200" show-word-limit placeholder="e.g. Classic Cotton Crew Neck T-Shirt" />
                 </el-form-item>
               </el-col>
-              <el-col :sm="8">
+              <el-col :sm="6">
                 <el-form-item label="美元售价（USD）" :error="errors.priceUsd">
                   <el-input-number v-model="form.priceUsd" :min="0" :precision="2" :controls="false" placeholder="留空按汇率换算" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+              <el-col :sm="6">
+                <el-form-item label="欧元售价（EUR）" :error="errors.priceEur">
+                  <el-input-number v-model="form.priceEur" :min="0" :precision="2" :controls="false" placeholder="留空按汇率换算" style="width: 100%" />
                 </el-form-item>
               </el-col>
             </el-row>
@@ -160,7 +165,7 @@ function empty(keep = {}) {
   return {
     name: '', sku: '', categoryId: keep.categoryId ?? null, price: undefined, originalPrice: undefined, stock: 0,
     description: '', status: keep.status || 'ON_SALE', imageUrls: [],
-    titleEn: '', priceUsd: undefined, brand: keep.brand || '', parentSku: '', barcode: '', color: '', size: '', material: '',
+    titleEn: '', priceUsd: undefined, priceEur: undefined, brand: keep.brand || '', parentSku: '', barcode: '', color: '', size: '', material: '',
     weightGrams: undefined, lengthCm: undefined, widthCm: undefined, heightCm: undefined,
     bulletPointsText: '', descriptionEn: '', version: null
   }
@@ -183,12 +188,12 @@ function fromProduct(p) {
   Object.assign(form, empty(), {
     name: p.name, sku: p.sku, categoryId: p.category?.id ?? null, price: num(p.price), originalPrice: num(p.originalPrice),
     stock: p.stock, description: p.description || '', status: p.status, imageUrls: [...p.imageUrls],
-    titleEn: p.titleEn || '', priceUsd: num(p.priceUsd), brand: p.brand || '', parentSku: p.parentSku || '',
+    titleEn: p.titleEn || '', priceUsd: num(p.priceUsd), priceEur: num(p.priceEur), brand: p.brand || '', parentSku: p.parentSku || '',
     barcode: p.barcode || '', color: p.color || '', size: p.size || '', material: p.material || '',
     weightGrams: num(p.weightGrams), lengthCm: num(p.lengthCm), widthCm: num(p.widthCm), heightCm: num(p.heightCm),
     bulletPointsText: (p.bulletPointsEn || []).join('\n'), descriptionEn: p.descriptionEn || '', version: p.version
   })
-  if (p.titleEn || p.brand || p.barcode || p.priceUsd || p.parentSku) openSections.value = ['cross']
+  if (p.titleEn || p.brand || p.barcode || p.priceUsd || p.priceEur || p.parentSku) openSections.value = ['cross']
 }
 
 function num(v) {
@@ -203,7 +208,7 @@ function payload() {
   return {
     name: form.name, sku: blankToNull(form.sku), categoryId: form.categoryId, price: form.price ?? null,
     originalPrice: form.originalPrice ?? null, stock: form.stock ?? 0, description: form.description, status: form.status,
-    imageUrls: form.imageUrls, titleEn: blankToNull(form.titleEn), priceUsd: form.priceUsd ?? null,
+    imageUrls: form.imageUrls, titleEn: blankToNull(form.titleEn), priceUsd: form.priceUsd ?? null, priceEur: form.priceEur ?? null,
     brand: blankToNull(form.brand), parentSku: blankToNull(form.parentSku), barcode: form.barcode || '',
     color: blankToNull(form.color), size: blankToNull(form.size), material: blankToNull(form.material),
     weightGrams: form.weightGrams ?? null, lengthCm: form.lengthCm ?? null, widthCm: form.widthCm ?? null,

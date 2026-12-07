@@ -16,7 +16,7 @@ public class OpenApiConfig {
                 .version("v1")
                 .description("""
                         **公开接口**（/api/...）：商品、分类、运费试算、下单、AI 推荐，App / 小程序 / 前端都可以直接用。
-                        语言用 `lang=zh|en` 参数切换；价格币种用 `currency=CNY|USD`，不传时中文为人民币、英文为美元。
+                        语言用 `lang=zh|en` 参数切换；价格币种用 `currency=CNY|USD|EUR`，不传时中文为人民币、英文为美元（网页上选过欧元的为欧元）。
 
                         **后台接口**（/api/admin/...）：需要先登录。
                         1. `GET /api/admin/session` 获取 CSRF 令牌（同时写入 Cookie `XSRF-TOKEN`）；

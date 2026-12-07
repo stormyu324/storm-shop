@@ -2,7 +2,8 @@ package com.javastorm.shop.domain;
 
 public enum Currency {
     CNY("¥"),
-    USD("$");
+    USD("$"),
+    EUR("€");
 
     private final String symbol;
 

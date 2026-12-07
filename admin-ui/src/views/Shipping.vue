@@ -5,7 +5,7 @@
       运费 = 首重运费 + 超出首重后每公斤加价（不足 1 公斤按 1 公斤）；商品金额达到包邮门槛时免运费。重量取商品资料里的“重量（克）”，没填的按 0 克。</p>
 
     <el-card v-for="sec in sections" :key="sec.currency" v-loading="loading">
-      <h3 class="section-title">{{ sec.currency === 'USD' ? '美元（英文前台）' : '人民币（中文前台）' }}</h3>
+      <h3 class="section-title">{{ { USD: '美元（英文前台）', EUR: '欧元（英文前台选欧元时）' }[sec.currency] || '人民币（中文前台）' }}</h3>
 
       <div class="sub-head">
         <b>按国家 / 地区单独设置</b>
@@ -70,7 +70,7 @@ import { money } from '../format'
 const FeesFields = defineComponent({
   props: { fees: Object, currency: String },
   setup(props) {
-    const sym = () => (props.currency === 'USD' ? '$' : '¥')
+    const sym = () => ({ USD: '$', EUR: '€' }[props.currency] || '¥')
     const field = (label, key, extra) => h(ElCol, { sm: 6, xs: 12 }, () => h(ElFormItem, { label }, () => h(ElInputNumber, {
       modelValue: props.fees[key] ?? undefined,
       'onUpdate:modelValue': v => { props.fees[key] = v ?? null },

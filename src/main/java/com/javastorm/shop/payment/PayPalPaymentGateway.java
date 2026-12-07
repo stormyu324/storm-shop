@@ -65,7 +65,7 @@ public class PayPalPaymentGateway implements PaymentGateway {
             @Value("${shop.paypal.client-id:}") String clientId,
             @Value("${shop.paypal.client-secret:}") String clientSecret,
             @Value("${shop.paypal.sandbox:true}") boolean sandbox,
-            @Value("${shop.paypal.currencies:USD}") String currencies,
+            @Value("${shop.paypal.currencies:USD,EUR}") String currencies,
             @Value("${shop.paypal.api-base:}") String apiBase,
             ExternalCircuitBreakers breakers) {
         this.clientId = clientId == null ? "" : clientId.trim();

@@ -62,7 +62,7 @@ public class ProductExportService {
                     p.getCategory() == null ? "" : p.getCategory().getName(),
                     p.getPrice(), nz(p.getOriginalPrice()), p.getStock(), p.getStatus().getLabel(),
                     String.join("|", p.getImageUrls()), nz(p.getDescription()),
-                    nz(p.getTitleEn()), nz(p.getPriceUsd()), nz(p.getBrand()), nz(p.getParentSku()),
+                    nz(p.getTitleEn()), nz(p.getPriceUsd()), nz(p.getPriceEur()), nz(p.getBrand()), nz(p.getParentSku()),
                     nz(p.getColor()), nz(p.getSize()), nz(p.getMaterial()),
                     nz(p.getWeightGrams()), nz(p.getLengthCm()), nz(p.getWidthCm()), nz(p.getHeightCm()),
                     nz(p.getBarcode()), String.join("|", p.getBulletPointList()), nz(p.getDescriptionEn())));

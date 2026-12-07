@@ -49,6 +49,7 @@
           <el-select v-model="form.currency" :disabled="Boolean(form.id)">
             <el-option value="CNY" />
             <el-option value="USD" />
+            <el-option value="EUR" />
           </el-select>
         </el-form-item>
         <el-form-item label="减免金额或百分比">

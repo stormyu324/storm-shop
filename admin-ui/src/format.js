@@ -17,7 +17,7 @@ export const ORDER_STATUS = {
 export function money(amount, currency = 'CNY') {
   if (amount === null || amount === undefined || amount === '') return ''
   const n = Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return (currency === 'USD' ? '$' : '¥') + n
+  return ({ USD: '$', EUR: '€' }[currency] || '¥') + n
 }
 
 export function dateTime(s) {

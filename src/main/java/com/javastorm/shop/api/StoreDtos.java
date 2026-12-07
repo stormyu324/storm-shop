@@ -50,7 +50,7 @@ public final class StoreDtos {
     }
 
     public record QuoteRequest(
-            @Schema(description = "不传时按语言：中文 CNY，英文 USD") Currency currency,
+            @Schema(description = "不传时按语言和顾客选择：中文 CNY，英文 USD 或 EUR") Currency currency,
             @Schema(description = "寄往国家，ISO 两位代码，如 US", example = "US") String country,
             @NotEmpty @Size(max = 50) List<@Valid CartItem> items, @Size(max = 40) String couponCode,
             @Schema(description = "收货州 / 省代码（美国等按州收税时需要），如 CA") @Size(max = 20) String region) {
