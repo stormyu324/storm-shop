@@ -93,6 +93,9 @@ public class ProductForm {
     @DecimalMin(value = "0.00", message = "美元售价不能为负数")
     private BigDecimal priceUsd;
 
+    @DecimalMin(value = "0.00", message = "欧元售价不能为负数")
+    private BigDecimal priceEur;
+
     /** 图片地址，每行一个，第一行为主图。上传的新图片会追加到末尾。 */
     private String imageUrlsText = "";
 
@@ -123,6 +126,7 @@ public class ProductForm {
         f.heightCm = p.getHeightCm();
         f.barcode = p.getBarcode();
         f.priceUsd = p.getPriceUsd();
+        f.priceEur = p.getPriceEur();
         return f;
     }
 
@@ -334,5 +338,13 @@ public class ProductForm {
 
     public void setPriceUsd(BigDecimal priceUsd) {
         this.priceUsd = priceUsd;
+    }
+
+    public BigDecimal getPriceEur() {
+        return priceEur;
+    }
+
+    public void setPriceEur(BigDecimal priceEur) {
+        this.priceEur = priceEur;
     }
 }

@@ -92,6 +92,24 @@ class StripePaymentServiceTest {
     }
 
     @Test
+    void euroOrderChargesInEuros() {
+        StripePaymentService s = new StripePaymentService("sk_test_123", WEBHOOK_SECRET, "USD,EUR",
+                "http://127.0.0.1:" + server.getAddress().getPort());
+        assertThat(s.isEnabledFor(Currency.EUR)).isTrue();
+        Product p = new Product();
+        p.setSku("LEASH-1");
+        CustomerOrder order = new CustomerOrder();
+        order.setOrderNo("ORDER-1");
+        order.setCurrency(Currency.EUR);
+        order.addItem(new OrderItem(p, "Dog Leash", new BigDecimal("12.50"), 1));
+
+        s.createCheckout(order, "https://shop.example.com", true);
+
+        assertThat(lastForm.get()).contains("line_items[0][price_data][currency]=eur")
+                .contains("line_items[0][price_data][unit_amount]=1250");
+    }
+
+    @Test
     void retrievesPaidState() {
         var state = service().retrieve("cs_test_1");
         assertThat(lastPath.get()).isEqualTo("GET /v1/checkout/sessions/cs_test_1");

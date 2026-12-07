@@ -105,6 +105,10 @@ public class Product {
     @Column(precision = 12, scale = 2)
     private BigDecimal priceUsd;
 
+    /** 欧元售价；为空时按汇率从人民币价格换算。 */
+    @Column(precision = 12, scale = 2)
+    private BigDecimal priceEur;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ProductStatus status = ProductStatus.DRAFT;
@@ -371,5 +375,13 @@ public class Product {
 
     public void setPriceUsd(BigDecimal priceUsd) {
         this.priceUsd = priceUsd;
+    }
+
+    public BigDecimal getPriceEur() {
+        return priceEur;
+    }
+
+    public void setPriceEur(BigDecimal priceEur) {
+        this.priceEur = priceEur;
     }
 }

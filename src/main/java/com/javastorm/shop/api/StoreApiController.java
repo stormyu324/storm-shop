@@ -239,7 +239,7 @@ public class StoreApiController {
         boolean online = paymentGateways.anyEnabledFor(cur);
         CustomerOrder order = orderPlacer.place(cartOf(req.items()), form, cur, online);
         String paymentUrl = online && order.getStatus() == OrderStatus.PENDING_PAYMENT
-                ? paymentFlow.startPayment(order, null, siteUrls.baseUrl(), cur == Currency.USD, paymentProvider)
+                ? paymentFlow.startPayment(order, null, siteUrls.baseUrl(), cur != Currency.CNY, paymentProvider)
                 : null;
         return new OrderCreated(order.getOrderNo(), order.getStatus().name(), order.getCurrency(),
                 order.getItemsTotal(), order.getShippingFee(), order.getTotal(), paymentUrl, order.getDiscountAmount(), order.getCouponCode());

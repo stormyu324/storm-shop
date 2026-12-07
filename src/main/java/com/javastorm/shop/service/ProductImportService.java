@@ -38,7 +38,7 @@ public class ProductImportService {
 
     /** 模板表头，同时接受这些列的英文别名。 */
     public static final List<String> HEADERS = List.of("名称", "SKU", "分类", "售价", "原价", "库存", "状态", "图片", "描述",
-            "英文标题", "美元售价", "品牌", "款号", "颜色", "尺码", "材质", "重量(g)", "长(cm)", "宽(cm)", "高(cm)",
+            "英文标题", "美元售价", "欧元售价", "品牌", "款号", "颜色", "尺码", "材质", "重量(g)", "长(cm)", "宽(cm)", "高(cm)",
             "条码", "英文卖点", "英文描述");
 
     private static final Map<String, String> ALIASES = Map.ofEntries(
@@ -53,6 +53,7 @@ public class ProductImportService {
             Map.entry("description", "描述"), Map.entry("商品描述", "描述"),
             Map.entry("title_en", "英文标题"), Map.entry("titleen", "英文标题"), Map.entry("english title", "英文标题"),
             Map.entry("price_usd", "美元售价"), Map.entry("priceusd", "美元售价"), Map.entry("usd", "美元售价"),
+            Map.entry("price_eur", "欧元售价"), Map.entry("priceeur", "欧元售价"), Map.entry("eur", "欧元售价"),
             Map.entry("brand", "品牌"),
             Map.entry("parent_sku", "款号"), Map.entry("parentsku", "款号"), Map.entry("父sku", "款号"),
             Map.entry("color", "颜色"), Map.entry("size", "尺码"), Map.entry("material", "材质"),
@@ -230,7 +231,7 @@ public class ProductImportService {
     /** 跨境 / 平台资料，null 表示单元格留空、不修改。 */
     private record CrossBorder(String titleEn, String brand, String parentSku, String color, String size,
                                String material, String descriptionEn, String bulletPointsEn, String barcode,
-                               BigDecimal priceUsd, Integer weightGrams,
+                               BigDecimal priceUsd, BigDecimal priceEur, Integer weightGrams,
                                BigDecimal lengthCm, BigDecimal widthCm, BigDecimal heightCm) {
 
         void applyTo(Product p) {
@@ -244,6 +245,7 @@ public class ProductImportService {
             if (bulletPointsEn != null) p.setBulletPointsEn(bulletPointsEn);
             if (barcode != null) p.setBarcode(barcode);
             if (priceUsd != null) p.setPriceUsd(priceUsd);
+            if (priceEur != null) p.setPriceEur(priceEur);
             if (weightGrams != null) p.setWeightGrams(weightGrams);
             if (lengthCm != null) p.setLengthCm(lengthCm);
             if (widthCm != null) p.setWidthCm(widthCm);
@@ -283,6 +285,7 @@ public class ProductImportService {
                 bullets,
                 barcode,
                 decimal(value(record, columns, "美元售价"), "美元售价"),
+                decimal(value(record, columns, "欧元售价"), "欧元售价"),
                 weightGrams,
                 dimension(value(record, columns, "长(cm)"), "长"),
                 dimension(value(record, columns, "宽(cm)"), "宽"),

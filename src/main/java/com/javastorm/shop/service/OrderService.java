@@ -118,7 +118,7 @@ public class OrderService {
         if (awaitingPayment) {
             order.setStatus(OrderStatus.PENDING_PAYMENT);
         }
-        boolean english = currency == Currency.USD;
+        boolean english = currency != Currency.CNY;
 
         int weight = 0;
         // 按商品 ID 升序扣减库存，保证多笔并发订单包含多个相同商品时加锁顺序一致，避免数据库死锁

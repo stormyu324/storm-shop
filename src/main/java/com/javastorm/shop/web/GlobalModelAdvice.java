@@ -60,6 +60,15 @@ public class GlobalModelAdvice {
         return gateways.anyEnabledFor(LocaleConfig.currentCurrency());
     }
 
+    /**
+     * 英文前台是否提供欧元切换：开了在线支付却没有一个通道接受欧元时不提供，
+     * 否则欧元订单只能走线下收款。完全不开在线支付（全部线下收款）时照常提供。
+     */
+    @ModelAttribute("euroAvailable")
+    public boolean euroAvailable() {
+        return gateways.anyEnabledFor(Currency.EUR) || !gateways.anyEnabledFor(Currency.USD);
+    }
+
     /** 当前币种已启用的在线支付通道列表（如 ["stripe", "paypal"]）。 */
     @ModelAttribute("paymentProviders")
     public java.util.List<String> paymentProviders() {

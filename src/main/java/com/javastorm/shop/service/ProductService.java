@@ -122,6 +122,7 @@ public class ProductService {
         product.setHeightCm(form.getHeightCm());
         product.setBarcode(blankToNull(form.getBarcode()));
         product.setPriceUsd(form.getPriceUsd());
+        product.setPriceEur(form.getPriceEur());
         Product saved = products.save(product);
         deleteUnusedImagesAfterCommit(removedImages);
         return saved;
@@ -171,6 +172,7 @@ public class ProductService {
         copy.setWidthCm(source.getWidthCm());
         copy.setHeightCm(source.getHeightCm());
         copy.setPriceUsd(source.getPriceUsd());
+        copy.setPriceEur(source.getPriceEur());
         return products.save(copy);
     }
 

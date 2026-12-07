@@ -50,6 +50,7 @@
           <template #default="{ row }">
             <div class="mono">{{ money(row.price) }}</div>
             <div class="muted small mono" v-if="row.priceUsd">{{ money(row.priceUsd, 'USD') }}</div>
+            <div class="muted small mono" v-if="row.priceEur">{{ money(row.priceEur, 'EUR') }}</div>
           </template>
         </el-table-column>
         <el-table-column label="库存" width="80" align="right">

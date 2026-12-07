@@ -36,7 +36,7 @@ public final class AdminDtos {
             String parentSku, String titleEn, String descriptionEn, List<String> bulletPointsEn,
             String brand, String color, String size, String material,
             Integer weightGrams, BigDecimal lengthCm, BigDecimal widthCm, BigDecimal heightCm,
-            String barcode, BigDecimal priceUsd,
+            String barcode, BigDecimal priceUsd, BigDecimal priceEur,
             @Schema(description = "修改时原样传回，用来发现期间是否被订单等改动过") long version,
             LocalDateTime createdAt, LocalDateTime updatedAt) {
     }
@@ -48,7 +48,7 @@ public final class AdminDtos {
             String parentSku, String titleEn, String descriptionEn, List<String> bulletPointsEn,
             String brand, String color, String size, String material,
             Integer weightGrams, BigDecimal lengthCm, BigDecimal widthCm, BigDecimal heightCm,
-            String barcode, BigDecimal priceUsd,
+            String barcode, BigDecimal priceUsd, BigDecimal priceEur,
             @Schema(description = "修改时必填：读取商品时得到的 version") Long version) {
 
         public ProductForm toForm(Long id) {
@@ -78,6 +78,7 @@ public final class AdminDtos {
             f.setHeightCm(heightCm);
             f.setBarcode(barcode == null ? "" : barcode);
             f.setPriceUsd(priceUsd);
+            f.setPriceEur(priceEur);
             return f;
         }
     }

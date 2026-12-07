@@ -55,7 +55,7 @@ public class StripePaymentService {
     @org.springframework.beans.factory.annotation.Autowired
     public StripePaymentService(@Value("${shop.stripe.secret-key:}") String secretKey,
                                 @Value("${shop.stripe.webhook-secret:}") String webhookSecret,
-                                @Value("${shop.stripe.currencies:USD}") String currencies,
+                                @Value("${shop.stripe.currencies:USD,EUR}") String currencies,
                                 @Value("${shop.stripe.api-base:}") String apiBase,
                                 ExternalCircuitBreakers breakers) {
         if (StringUtils.hasText(secretKey)) {

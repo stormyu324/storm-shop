@@ -70,7 +70,7 @@ public class ApiMapper {
                 p.getParentSku(), p.getTitleEn(), p.getDescriptionEn(), p.getBulletPointList(),
                 p.getBrand(), p.getColor(), p.getSize(), p.getMaterial(),
                 p.getWeightGrams(), p.getLengthCm(), p.getWidthCm(), p.getHeightCm(),
-                p.getBarcode(), p.getPriceUsd(), p.getVersion(), p.getCreatedAt(), p.getUpdatedAt());
+                p.getBarcode(), p.getPriceUsd(), p.getPriceEur(), p.getVersion(), p.getCreatedAt(), p.getUpdatedAt());
     }
 
     /** 已付款的订单不能直接取消，要走售后退款（OrderService.changeStatus 也会拒绝），按钮就不显示“取消”。 */
