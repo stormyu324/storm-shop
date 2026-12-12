@@ -69,11 +69,16 @@ public class Pricing {
 
     /** 人民币金额按汇率换算成指定币种。 */
     public BigDecimal convert(BigDecimal cny, Currency currency) {
-        return switch (currency) {
+        BigDecimal converted = switch (currency) {
             case CNY -> cny;
             case USD -> cny.divide(cnyPerUsd, 2, RoundingMode.HALF_UP);
             case EUR -> cny.divide(cnyPerEur, 2, RoundingMode.HALF_UP);
         };
+        // 很便宜的商品换算后可能四舍五入成 0：不能变成免费（整单 0 元会被直接当成已付款），最少按 0.01 计
+        if (cny.signum() > 0 && converted.signum() == 0) {
+            return new BigDecimal("0.01");
+        }
+        return converted;
     }
 
     public String format(BigDecimal amount, Currency currency) {

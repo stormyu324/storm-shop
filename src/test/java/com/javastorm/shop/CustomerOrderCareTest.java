@@ -94,6 +94,13 @@ class CustomerOrderCareTest {
         return orders.saveAndFlush(o);
     }
 
+    /** 线下收款、商家已确认收到钱的订单：售后退款只对有付款记录的订单开放。 */
+    private CustomerOrder paidOffline(OrderStatus state) {
+        CustomerOrder o = order(state, false);
+        o.setPaidAt(LocalDateTime.now());
+        return orders.saveAndFlush(o);
+    }
+
     @Test
     void shippingIsValidatedAndNotifiedOnce() {
         CustomerOrder o = order(OrderStatus.PAID, false);
@@ -132,7 +139,7 @@ class CustomerOrderCareTest {
 
     @Test
     void manualRefundRequiresEvidenceAndDoesNotRestockShippedGoods() {
-        CustomerOrder o = order(OrderStatus.SHIPPED, false);
+        CustomerOrder o = paidOffline(OrderStatus.SHIPPED);
         Long product = o.getItems().get(0).getProductId();
         var request = care.request(o.getId(), "Return");
         care.decide(o.getId(), request.id(), "APPROVE", "");
@@ -147,7 +154,7 @@ class CustomerOrderCareTest {
 
     @Test
     void verificationIsSingleUseAndRequiredForCustomerData() throws Exception {
-        CustomerOrder o = order(OrderStatus.PLACED, false);
+        CustomerOrder o = paidOffline(OrderStatus.PLACED);
         mvc.perform(get("/api/customer/orders/current")).andExpect(status().isUnauthorized());
         MockHttpSession session = new MockHttpSession();
         String body =
@@ -264,8 +271,8 @@ class CustomerOrderCareTest {
 
     @Test
     void rejectsCrossOrderReviewAndRequiresAdmin() throws Exception {
-        CustomerOrder first = order(OrderStatus.PLACED, false);
-        CustomerOrder other = order(OrderStatus.PLACED, false);
+        CustomerOrder first = paidOffline(OrderStatus.PLACED);
+        CustomerOrder other = paidOffline(OrderStatus.PLACED);
         var request = care.request(first.getId(), "Support");
         assertThatThrownBy(() -> care.decide(other.getId(), request.id(), "APPROVE", ""))
                 .isInstanceOf(BusinessException.class);
