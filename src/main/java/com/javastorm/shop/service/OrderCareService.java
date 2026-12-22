@@ -168,6 +168,10 @@ public class OrderCareService {
                 .contains(order.getStatus())) {
             throw new BusinessException("当前订单状态不允许申请售后");
         }
+        if (order.getPaidAt() == null) {
+            // 线下订单还没收到钱：没有钱可退；如果放行，进行中的售后还会让超时自动取消跳过这单，库存一直被占着
+            throw new BusinessException("订单还没有付款记录，不能申请退款；如已付款请联系商家 / This order has no recorded payment, so it cannot be refunded");
+        }
         if (order.getRefundableAmount().signum() <= 0) {
             throw new BusinessException("订单金额已全部退款");
         }
@@ -220,8 +224,16 @@ public class OrderCareService {
             if (order.getStatus() == OrderStatus.REFUNDED || order.getRefundableAmount().signum() <= 0) {
                 throw new BusinessException("订单已全部退款");
             }
+            if (order.getPaidAt() == null) {
+                throw new BusinessException("订单还没有付款记录，不能退款：已线下收款的请先确认收款，没收到钱的请驳回申请后取消订单");
+            }
             if ("REQUESTED".equals(a.getState())) {
                 a.setRefundAmount(checkedAmount(order, amount));
+            } else if (amount != null && !a.isProviderFailed() && order.getPaymentSessionId() != null
+                    && a.getRefundAmount() != null && amount.compareTo(a.getRefundAmount()) != 0) {
+                // 上次是“结果不明确”的失败：重试沿用同一个退款请求编号，支付平台可能已经退过这笔钱，
+                // 改金额会被支付平台当成冲突的请求拒绝，退款会一直卡住
+                throw new BusinessException("上次退款结果不明确，不能修改金额；请先到支付平台后台核实这笔退款，再按原金额重新批准");
             } else if (amount != null) {
                 // 退款失败后重新批准时可以改金额
                 a.setRefundAmount(checkedAmount(order, amount));

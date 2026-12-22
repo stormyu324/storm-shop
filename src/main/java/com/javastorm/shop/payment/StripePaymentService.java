@@ -17,6 +17,7 @@ import com.stripe.model.checkout.Session;
 import com.stripe.net.RequestOptions;
 import com.stripe.net.Webhook;
 import com.stripe.param.RefundCreateParams;
+import com.stripe.param.RefundListParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -111,6 +112,11 @@ public class StripePaymentService {
                         || !"paid".equals(session.getPaymentStatus()) || session.getPaymentIntent() == null) {
                     throw new BusinessException("支付信息与订单不一致，请核查");
                 }
+                // Stripe 只在 24 小时内记得幂等键：先找这个售后请求是否已经建过退款，避免隔天重试时重复退款
+                Refund existing = findRefund(session.getPaymentIntent(), requestId);
+                if (existing != null) {
+                    return new RefundState(existing.getId(), existing.getStatus());
+                }
                 var params = RefundCreateParams.builder()
                         .setPaymentIntent(session.getPaymentIntent()).setAmount(toMinorUnits(amount))
                         .putMetadata("after_sale_id", requestId).build();
@@ -122,6 +128,17 @@ public class StripePaymentService {
         } catch (StripeException e) {
             throw new BusinessException("退款服务暂不可用，请稍后重试或在支付平台核查");
         }
+    }
+
+    /** 在这笔付款已有的退款里，找 metadata.after_sale_id 等于 requestId 的那笔；没有返回 null。 */
+    private Refund findRefund(String paymentIntent, String requestId) throws StripeException {
+        var params = RefundListParams.builder().setPaymentIntent(paymentIntent).setLimit(100L).build();
+        for (Refund r : client.v1().refunds().list(params).getData()) {
+            if (r.getMetadata() != null && requestId.equals(r.getMetadata().get("after_sale_id"))) {
+                return r;
+            }
+        }
+        return null;
     }
 
     /** 为订单创建 Stripe 付款页，返回要跳转的网址。baseUrl 用来拼返回本站的地址。 */
