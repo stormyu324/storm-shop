@@ -143,11 +143,17 @@ public class MemberService {
             String phone,
             String country,
             String address,
+            String city,
+            String region,
+            String postalCode,
             boolean preferred,
             boolean active) {
         members.lock(memberId).orElseThrow();
         if (!Countries.isValid(country)) {
             throw new BusinessException("国家代码无效");
+        }
+        if (!PostalAddresses.postalCodeValid(country, postalCode)) {
+            throw new BusinessException("邮编格式不正确 / Invalid postal code");
         }
         MemberAddress saved;
         if (id == null) {
@@ -167,6 +173,9 @@ public class MemberService {
         saved.setPhone(phone.trim());
         saved.setCountry(country.toUpperCase(Locale.ROOT));
         saved.setAddress(address.trim());
+        saved.setCity(city == null || city.isBlank() ? null : city.trim());
+        saved.setRegion(region == null || region.isBlank() ? null : region.trim().toUpperCase(Locale.ROOT));
+        saved.setPostalCode(PostalAddresses.normalizePostalCode(postalCode));
         saved.setActive(active);
         if (preferred && active) {
             // 取消其他地址的默认标记；修改已有地址时列表里包含它自己，要跳过

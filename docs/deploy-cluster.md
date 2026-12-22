@@ -101,7 +101,7 @@ docker compose -f docker-compose.cluster.yml --profile monitoring up -d
 
 - **HTTP 自动跳转 HTTPS**，应用会发送 HSTS 头：浏览器一年内只用 HTTPS 访问本站。
 - **会话 Cookie** 只通过 HTTPS 发送、JavaScript 读不到、跨站请求不带。正式环境如果临时只能用 HTTP 访问，登录会失败，可以设 `SESSION_COOKIE_SECURE=false` 临时放开（不建议长期这样）。
-- **内容安全策略（CSP）**：页面只允许运行本站的脚本文件，被注入的恶意脚本不会执行。以后接入第三方脚本（如客服、统计）需要放行它的域名时，用 `SECURITY_CSP` 覆盖整条策略，默认值见 `SecurityConfig.DEFAULT_CSP`。
+- **内容安全策略（CSP）**：页面只允许运行本站的脚本文件，被注入的恶意脚本不会执行。填了 `GA_MEASUREMENT_ID` / `META_PIXEL_ID` 时，商城前台会自动放行这两家的域名（后台不放行）。接入其他第三方脚本（如客服）需要放行它的域名时，用 `SECURITY_CSP` 覆盖整条策略，默认值见 `SecurityConfig.DEFAULT_CSP`。
 - **监控指标** `/actuator/prometheus` 不通过 nginx 对公网开放；健康检查 `/actuator/health` 可以访问。
 
 ## 更换密码和密钥

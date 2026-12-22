@@ -1,6 +1,8 @@
 package com.javastorm.shop.config;
 
 import com.javastorm.shop.repository.StaffRepository;
+import com.javastorm.shop.service.StoreInfo;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,10 +42,38 @@ public class SecurityConfig {
             + "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; "
             + "form-action 'self' https://checkout.stripe.com https://*.paypal.com";
 
-    private final String contentSecurityPolicy;
+    /** 后台和接口用的策略。 */
+    private final String strictPolicy;
+    /** 商城前台用的策略：开了广告统计时放行对应的第三方域名。 */
+    private final String storefrontPolicy;
 
-    public SecurityConfig(@Value("${shop.security.csp:}") String csp) {
-        this.contentSecurityPolicy = csp == null || csp.isBlank() ? DEFAULT_CSP : csp.trim();
+    public SecurityConfig(@Value("${shop.security.csp:}") String csp, StoreInfo storeInfo) {
+        if (csp != null && !csp.isBlank()) {
+            this.strictPolicy = csp.trim();
+            this.storefrontPolicy = csp.trim();
+        } else {
+            this.strictPolicy = DEFAULT_CSP;
+            this.storefrontPolicy = storefrontPolicy(storeInfo);
+        }
+    }
+
+    static String storefrontPolicy(StoreInfo info) {
+        String scripts = "script-src 'self'";
+        String connections = "connect-src 'self'";
+        if (info.getGaMeasurementId() != null) {
+            scripts += " https://www.googletagmanager.com";
+            connections += " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com";
+        }
+        if (info.getMetaPixelId() != null) {
+            scripts += " https://connect.facebook.net";
+            connections += " https://connect.facebook.net https://www.facebook.com";
+        }
+        return DEFAULT_CSP.replace("script-src 'self'", scripts).replace("connect-src 'self'", connections);
+    }
+
+    private String policyFor(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.startsWith("/admin") || path.startsWith("/api/") ? strictPolicy : storefrontPolicy;
     }
 
     /**
@@ -52,7 +82,7 @@ public class SecurityConfig {
      */
     private void securityHeaders(HttpSecurity http) throws Exception {
         http.headers(headers -> headers
-                .contentSecurityPolicy(csp -> csp.policyDirectives(contentSecurityPolicy))
+                .addHeaderWriter((req, res) -> res.setHeader("Content-Security-Policy", policyFor(req)))
                 .frameOptions(frame -> frame.deny())
                 .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000))

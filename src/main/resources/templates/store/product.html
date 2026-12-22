@@ -75,6 +75,10 @@
         </div>
     </div>
 </main>
+<div hidden th:if="${@storeInfo.analyticsEnabled}" data-track="view_item"
+     th:with="amount=${@pricing.price(product, currency)}" th:attr="data-value=${amount},data-currency=${currency}">
+    <i th:attr="data-sku=${product.sku},data-name=${product.title(en)},data-price=${amount},data-quantity=1"></i>
+</div>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script th:if="${aiShopping}" th:src="@{/js/ai-shop.js}" defer></script>
 <script th:src="@{/js/product-gallery.js}" defer></script>

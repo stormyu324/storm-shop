@@ -75,7 +75,9 @@ public final class StoreDtos {
             @NotNull @Schema(example = "US") String country,
             @NotEmpty @Size(max = 50) List<@Valid CartItem> items,
             @Email @Size(max = 254) String email, @Size(max = 40) String couponCode,
-            @Schema(description = "收货州 / 省代码（美国等按州收税时必填），如 CA") @Size(max = 20) String region) {
+            @Schema(description = "收货州 / 省代码（美国等按州收税时必填），如 CA") @Size(max = 20) String region,
+            @Schema(description = "收货城市；选填，建议填写（不填时请写在 address 里）") @Size(max = 100) String city,
+            @Schema(description = "邮编；选填，填了会核对格式", example = "94105") @Size(max = 20) String postalCode) {
     }
 
     public record OrderCreated(

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${en} ? 'en' : 'zh-CN'"
+      th:with="seller=${@storeInfo.legalName ?: #messages.msg('site.name')},mail=${@storeInfo.email},days=${@storeInfo.returnDays}">
+<head th:replace="~{fragments/layout :: head(${#messages.msg('page.' + page)})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: storeHeader}"></header>
+<main class="container narrow policy">
+<h1 th:text="${#messages.msg('page.' + page)}">政策</h1>
+<div class="card" th:switch="${page + (en ? '-en' : '-zh')}">
+
+<th:block th:case="'shipping-en'">
+    <h2>Where we ship</h2>
+    <p>Choose your country at checkout to see whether we deliver there and what it costs. If we can't ship to your country, checkout tells you before you pay.</p>
+    <h2>Shipping cost</h2>
+    <p>The cost depends on your country and the weight of your order. It is shown at checkout before you pay.</p>
+    <h2>Delivery time</h2>
+    <p>Delivery time depends on the destination and the carrier. Customs checks can add time. Contact us before ordering if you need your order by a certain date.</p>
+    <h2>Tracking</h2>
+    <p>When your order ships, we add the carrier and tracking number to it. You can see them any time in <a th:href="@{/orders/lookup}">Order lookup</a> with your order number and email.</p>
+    <h2>Customs, duties and taxes</h2>
+    <p>Any tax we collect is shown as a separate line at checkout. Your country may also charge import duties, taxes or handling fees on delivery. Unless checkout says they are included, the recipient pays these.</p>
+    <h2>Wrong address, lost or damaged parcels</h2>
+    <p>Please check your address and postal code before you pay. If you spot a mistake, contact us right away; we can change it only before the order ships. If your parcel is damaged, or tracking stops moving, contact us and we will sort it out.</p>
+</th:block>
+
+<th:block th:case="'returns-en'">
+    <h2 th:text="${days} + '-day returns'"></h2>
+    <p th:text="'You can return most items within ' + ${days} + ' days of receiving them. Items should be unused, in the condition you received them, and in their original packaging where possible.'"></p>
+    <h2>How to return an item</h2>
+    <ol>
+        <li>Open <a th:href="@{/orders/lookup}">Order lookup</a> and enter your order number and email.</li>
+        <li>Request a refund and tell us the reason. We will reply with the return address.</li>
+        <li>Send the item back and add the return tracking number to your request.</li>
+        <li>We refund you once the return arrives.</li>
+    </ol>
+    <p>Please don't send anything back before we have replied with the return address.</p>
+    <h2>Return shipping</h2>
+    <p>We pay for the return if the item is faulty, damaged or not what you ordered. Otherwise you pay for return shipping.</p>
+    <h2>Refunds</h2>
+    <p>Refunds go back to the payment method you used. We issue them no later than 14 days after the return arrives. Your bank or PayPal may need a few more business days to show the money.</p>
+    <h2>Items we can't take back</h2>
+    <p>For hygiene reasons, we can't accept sealed items that were opened, or items that were used, unless they are faulty.</p>
+    <h2>Customers in the EU and UK</h2>
+    <p>You may cancel your order within 14 days of receiving it without giving a reason. We then refund the item price and the standard outbound shipping cost. This is in addition to your legal rights for faulty goods, which this policy does not limit.</p>
+</th:block>
+
+<th:block th:case="'privacy-en'">
+    <p>This policy explains what personal data <span th:text="${seller}"></span> collects through this website and what we do with it.</p>
+    <h2>What we collect</h2>
+    <ul>
+        <li><strong>Orders:</strong> your name, email, phone number, delivery address, the items you buy and any note you add.</li>
+        <li><strong>Account:</strong> your email, saved addresses and saved products, if you sign in.</li>
+        <li><strong>Technical data:</strong> your IP address and basic request logs, used to keep the site secure and prevent abuse.</li>
+        <li th:if="${aiShopping}"><strong>AI shopping assistant:</strong> the text you type into it. Please don't enter personal details there.</li>
+    </ul>
+    <p>We never see or store your full card number. The payment provider handles it.</p>
+    <h2>Why we use it</h2>
+    <ul>
+        <li>To process, deliver and support your order (performance of our contract with you).</li>
+        <li>To keep accounting and tax records (legal obligation).</li>
+        <li>To protect the site against fraud and abuse (legitimate interest).</li>
+        <li th:if="${@storeInfo.analyticsEnabled}">To measure visits and advertising, only if you accept it in the cookie banner (consent).</li>
+    </ul>
+    <h2>Who receives it</h2>
+    <ul>
+        <li>Payment providers such as Stripe and PayPal.</li>
+        <li>Carriers and customs, to deliver your order.</li>
+        <li>Hosting and email providers that run this website for us.</li>
+        <li th:if="${aiShopping}">Anthropic, which processes what you type into the AI shopping assistant.</li>
+        <li th:if="${@storeInfo.gaMeasurementId != null}">Google (Google Analytics), only if you accept.</li>
+        <li th:if="${@storeInfo.metaPixelId != null}">Meta (Facebook and Instagram advertising), only if you accept.</li>
+    </ul>
+    <p>We don't sell your contact details. Some of these companies are outside your country, so your data may be processed abroad.</p>
+    <h2 id="cookies">Cookies</h2>
+    <p>Necessary cookies keep your cart, sign-in, language, currency and security settings working. They don't need your consent.</p>
+    <p th:if="${@storeInfo.analyticsEnabled}">Analytics and advertising cookies are off until you accept them. You can change your choice any time with “Cookie settings” at the bottom of every page.</p>
+    <h2>How long we keep it</h2>
+    <p>We keep account data until you delete your account, and order and invoice records for as long as accounting and tax law requires.</p>
+    <h2>Your rights</h2>
+    <p>You can download or delete your data yourself in <a th:href="@{/account}">My account</a>. You can also ask us to correct your data, or object to how we use it. Depending on where you live, you may also complain to your local data protection authority.</p>
+</th:block>
+
+<th:block th:case="'terms-en'">
+    <p>These terms apply to orders you place with <span th:text="${seller}"></span> on this website.</p>
+    <h2>Orders</h2>
+    <p>Your order is accepted once payment is confirmed. If we can't fulfil an order, for example because of a stock or pricing error, we will tell you and refund you in full.</p>
+    <h2>Prices and payment</h2>
+    <p>Prices are shown in the currency selected at the top of the page. Shipping and any tax we collect are added at checkout, and you see the total before you pay. Online orders that are not paid within 30 minutes are cancelled.</p>
+    <h2>Delivery and returns</h2>
+    <p>See our <a th:href="@{/pages/shipping}">Shipping policy</a> and <a th:href="@{/pages/returns}">Returns and refunds</a>.</p>
+    <h2>Products</h2>
+    <p>We try to show colours and sizes accurately, but screens differ and small variations are possible. Please follow the safety information that comes with each product.</p>
+    <h2>Your legal rights</h2>
+    <p>Nothing in these terms limits the consumer rights you have under the law of the country where you live.</p>
+    <h2>Privacy</h2>
+    <p>Our <a th:href="@{/pages/privacy}">Privacy policy</a> explains how we use your personal data.</p>
+</th:block>
+
+<th:block th:case="'contact-en'">
+    <p>For an existing order, <a th:href="@{/orders/lookup}">Order lookup</a> is the fastest way to check delivery or request a return.</p>
+    <p th:if="${mail != null}">For anything else, email us and include your order number if you have one.</p>
+</th:block>
+
+<th:block th:case="'shipping-zh'">
+    <h2>配送范围</h2>
+    <p>结账时选择国家或地区，就能看到是否配送和运费。不能配送的地区，付款前会提示。</p>
+    <h2>运费</h2>
+    <p>运费按国家和订单重量计算，付款前会显示在结账页。</p>
+    <h2>配送时间</h2>
+    <p>配送时间取决于目的地和承运商，海关查验可能延长时间。需要在某个日期前收到的，请下单前联系我们。</p>
+    <h2>物流查询</h2>
+    <p>发货后会在订单里填上承运商和运单号，凭订单号和邮箱可以在<a th:href="@{/orders/lookup}">订单查询</a>里查看。</p>
+    <h2>关税和税费</h2>
+    <p>我们代收的税会在结账页单独列出。目的地国家可能另外收取进口关税、税费或手续费；除非结账页写明已包含，否则由收件人承担。</p>
+    <h2>地址错误、丢件和破损</h2>
+    <p>付款前请核对地址和邮编。填错了请立即联系我们，只有发货前可以修改。包裹破损或物流长时间不更新，请联系我们处理。</p>
+</th:block>
+
+<th:block th:case="'returns-zh'">
+    <h2 th:text="${days} + ' 天退货'"></h2>
+    <p th:text="'大多数商品可以在收货后 ' + ${days} + ' 天内退货。商品应未经使用，保持收到时的状态，并尽量保留原包装。'"></p>
+    <h2>怎么退货</h2>
+    <ol>
+        <li>打开<a th:href="@{/orders/lookup}">订单查询</a>，输入订单号和邮箱。</li>
+        <li>提交退款申请并说明原因，我们会回复退货地址。</li>
+        <li>寄回商品，并在申请里填上退货物流单号。</li>
+        <li>我们收到退货后退款。</li>
+    </ol>
+    <p>收到我们回复的退货地址之前，请不要寄出商品。</p>
+    <h2>退货运费</h2>
+    <p>商品有质量问题、破损或发错的，退货运费由我们承担；其他原因由顾客承担。</p>
+    <h2>退款</h2>
+    <p>退款原路退回，最晚在收到退货后 14 天内办理。银行或 PayPal 到账可能还需要几个工作日。</p>
+    <h2>不能退的商品</h2>
+    <p>出于卫生原因，已拆封的密封商品或已使用的商品不能退，有质量问题的除外。</p>
+    <h2>欧盟和英国顾客</h2>
+    <p>收货后 14 天内可以无理由取消订单，我们退还商品价款和标准的去程运费。本政策不影响您对问题商品享有的法定权利。</p>
+</th:block>
+
+<th:block th:case="'privacy-zh'">
+    <p>本政策说明 <span th:text="${seller}"></span> 通过本网站收集哪些个人信息，以及怎么使用。</p>
+    <h2>我们收集什么</h2>
+    <ul>
+        <li><strong>订单：</strong>姓名、邮箱、电话、收货地址、购买的商品和备注。</li>
+        <li><strong>会员：</strong>登录后的邮箱、保存的地址和收藏的商品。</li>
+        <li><strong>技术信息：</strong>IP 地址和基本访问日志，用于保障网站安全、防止滥用。</li>
+        <li th:if="${aiShopping}"><strong>AI 导购：</strong>您输入的文字。请不要在里面填写个人信息。</li>
+    </ul>
+    <p>我们不会看到或保存完整的银行卡号，由支付服务商处理。</p>
+    <h2>用来做什么</h2>
+    <ul>
+        <li>处理、配送订单和提供售后（履行合同）。</li>
+        <li>保存账务和税务记录（法定义务）。</li>
+        <li>防止欺诈和滥用（正当利益）。</li>
+        <li th:if="${@storeInfo.analyticsEnabled}">统计访问和广告效果，仅在您同意后进行。</li>
+    </ul>
+    <h2>会提供给谁</h2>
+    <ul>
+        <li>Stripe、PayPal 等支付服务商。</li>
+        <li>承运商和海关，用于配送。</li>
+        <li>为本网站提供服务器和邮件服务的供应商。</li>
+        <li th:if="${aiShopping}">Anthropic，处理您在 AI 导购里输入的内容。</li>
+        <li th:if="${@storeInfo.gaMeasurementId != null}">Google（Google Analytics），仅在您同意后。</li>
+        <li th:if="${@storeInfo.metaPixelId != null}">Meta（Facebook、Instagram 广告），仅在您同意后。</li>
+    </ul>
+    <p>我们不出售您的联系方式。其中部分公司位于其他国家，您的信息可能在境外处理。</p>
+    <h2 id="cookies-zh">Cookie</h2>
+    <p>必要的 Cookie 用于购物车、登录、语言、币种和安全功能，不需要您同意。</p>
+    <p th:if="${@storeInfo.analyticsEnabled}">统计和广告 Cookie 在您同意之前不会启用。可以随时点页面底部的“Cookie 设置”更改。</p>
+    <h2>保存多久</h2>
+    <p>会员信息保存到您注销账户为止；订单和发票记录按账务和税务法规要求的期限保存。</p>
+    <h2>您的权利</h2>
+    <p>您可以在<a th:href="@{/account}">会员中心</a>自行下载或删除个人信息，也可以要求我们更正信息或反对某种使用方式。视您所在地区而定，您还可以向当地的数据保护机构投诉。</p>
+</th:block>
+
+<th:block th:case="'terms-zh'">
+    <p>您在本网站向 <span th:text="${seller}"></span> 下单时，适用以下条款。</p>
+    <h2>订单</h2>
+    <p>确认收款后订单成立。因库存或标价错误等原因无法履行时，我们会通知您并全额退款。</p>
+    <h2>价格和付款</h2>
+    <p>价格按页面上选择的币种显示。运费和我们代收的税在结账时加上，付款前可以看到总额。在线支付的订单 30 分钟内未付款会自动取消。</p>
+    <h2>配送和退货</h2>
+    <p>见<a th:href="@{/pages/shipping}">配送说明</a>和<a th:href="@{/pages/returns}">退换货政策</a>。</p>
+    <h2>商品</h2>
+    <p>我们尽量准确展示颜色和尺寸，但不同屏幕会有差异，也可能有细微出入。请遵守商品附带的安全说明。</p>
+    <h2>法定权利</h2>
+    <p>本条款不限制您依所在国家法律享有的消费者权利。</p>
+    <h2>隐私</h2>
+    <p>我们如何使用个人信息，见<a th:href="@{/pages/privacy}">隐私政策</a>。</p>
+</th:block>
+
+<th:block th:case="'contact-zh'">
+    <p>已有订单的，用<a th:href="@{/orders/lookup}">订单查询</a>查物流或申请退货最快。</p>
+    <p th:if="${mail != null}">其他问题请发邮件，有订单号的请一并附上。</p>
+</th:block>
+</div>
+
+<div class="card" th:if="${mail != null or @storeInfo.legalName != null or @storeInfo.address != null or @storeInfo.phone != null}">
+    <h2 th:text="${en} ? 'Seller details' : '商家信息'">商家信息</h2>
+    <p th:if="${@storeInfo.legalName != null}" th:text="${@storeInfo.legalName}"></p>
+    <p th:if="${@storeInfo.address != null}" th:text="${@storeInfo.address}"></p>
+    <p th:if="${mail != null}"><a th:href="'mailto:' + ${mail}" th:text="${mail}"></a></p>
+    <p th:if="${@storeInfo.phone != null}" th:text="${@storeInfo.phone}"></p>
+</div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -4,6 +4,7 @@ import com.javastorm.shop.domain.Currency;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -23,7 +24,7 @@ import java.util.Locale;
 /**
  * 前台语言：中文（人民币结算）/ English（美元或欧元结算）。
  * 访问任意页面带上 ?lang=en 或 ?lang=zh 即可切换语言；英文前台再用 ?cur=USD 或 ?cur=EUR 切换币种。
- * 选择都记在 cookie 里。
+ * 选择都记在 cookie 里；第一次访问用 shop.default-lang（默认英文）。
  */
 @Configuration
 public class LocaleConfig implements WebMvcConfigurer {
@@ -33,9 +34,17 @@ public class LocaleConfig implements WebMvcConfigurer {
     private static final String CURRENCY_ATTR = LocaleConfig.class.getName() + ".currency";
 
     @Bean
-    public LocaleResolver localeResolver() {
+    public LocaleResolver localeResolver(@Value("${shop.default-lang:en}") String defaultLang) {
+        Locale storeDefault = switch (defaultLang.trim().toLowerCase(Locale.ROOT)) {
+            case "en" -> Locale.ENGLISH;
+            case "zh" -> Locale.SIMPLIFIED_CHINESE;
+            default -> throw new IllegalArgumentException("shop.default-lang（DEFAULT_LANG）只能是 en 或 zh");
+        };
         CookieLocaleResolver resolver = new CookieLocaleResolver("shop_lang");
-        resolver.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
+        // 管理后台只有中文界面，接口提示也固定默认中文，不跟着前台走
+        resolver.setDefaultLocaleFunction(request ->
+                request.getRequestURI().startsWith(request.getContextPath() + "/api/admin")
+                        ? Locale.SIMPLIFIED_CHINESE : storeDefault);
         resolver.setCookieMaxAge(Duration.ofDays(365));
         return resolver;
     }
