@@ -49,6 +49,9 @@
         el('address-phone').value = address.phone || '';
         el('address-country').value = address.country || 'CN';
         el('address-text').value = address.address || '';
+        el('address-city').value = address.city || '';
+        el('address-region').value = address.region || '';
+        el('address-postal').value = address.postalCode || '';
         el('address-preferred').checked = Boolean(address.preferred);
     }
     async function addresses() {
@@ -58,7 +61,7 @@
             const section = document.createElement('article');
             section.className = 'card';
             line(section, a.name + ' · ' + a.phone + (a.preferred ? ' · 默认 / Default' : ''));
-            line(section, a.country + ' ' + a.address);
+            line(section, [a.address, a.city, a.region, a.postalCode, a.country].filter(Boolean).join(', '));
             button(section, '编辑 / Edit', () => fill(a));
             button(section, '设为默认 / Set default', async () => {
                 await request('/addresses/' + a.id, 'PUT', {...a, preferred: true});
@@ -143,6 +146,9 @@
                 phone: el('address-phone').value,
                 country: el('address-country').value,
                 address: el('address-text').value,
+                city: el('address-city').value,
+                region: el('address-region').value,
+                postalCode: el('address-postal').value,
                 preferred: el('address-preferred').checked,
                 active: true
             });

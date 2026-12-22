@@ -95,9 +95,16 @@ public class CustomerOrder {
 
     private Boolean couponReleased;
 
-    /** 收货州 / 省（美国等按州收税的国家用），只用于计算销售税。 */
+    /** 收货州 / 省，也用于计算销售税。 */
     @Column(length = 20)
     private String shipRegion;
+
+    /** 收货城市；拆分地址之前的订单为空，城市写在 address 里。 */
+    @Column(length = 100)
+    private String shipCity;
+
+    @Column(length = 20)
+    private String shipPostalCode;
 
     /** 销售税（已计入 total）。 */
     @Column(nullable = false, precision = 12, scale = 2)
@@ -230,6 +237,22 @@ public class CustomerOrder {
 
     public void setRefundedAmount(BigDecimal refundedAmount) {
         this.refundedAmount = refundedAmount;
+    }
+
+    public String getShipCity() {
+        return shipCity;
+    }
+
+    public void setShipCity(String shipCity) {
+        this.shipCity = shipCity;
+    }
+
+    public String getShipPostalCode() {
+        return shipPostalCode;
+    }
+
+    public void setShipPostalCode(String shipPostalCode) {
+        this.shipPostalCode = shipPostalCode;
     }
 
     public String getShipRegion() {

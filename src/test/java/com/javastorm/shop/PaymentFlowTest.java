@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "shop.analytics.ga-measurement-id=G-TEST12345")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class PaymentFlowTest {
@@ -100,7 +100,7 @@ class PaymentFlowTest {
     String checkout(MockHttpSession session) throws Exception {
         return mvc.perform(post("/checkout").session(session).with(csrf()).param("lang", "en")
                         .param("customerName", "John Smith").param("phone", "+1 415 555 0100")
-                        .param("address", "1 Market St, San Francisco").param("country", "US"))
+                        .param("address", "1 Market St").param("city", "San Francisco").param("postalCode", "94105").param("country", "US"))
                 .andReturn().getResponse().getRedirectedUrl();
     }
 
@@ -138,7 +138,10 @@ class PaymentFlowTest {
         mvc.perform(get("/checkout/paid").session(session).param("session_id", "cs_test_1").param("lang", "en"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Payment successful")))
-                .andExpect(content().string(containsString(orderNo)));
+                .andExpect(content().string(containsString(orderNo)))
+                // 收到款才输出成交统计数据
+                .andExpect(content().string(containsString("data-track=\"purchase\"")))
+                .andExpect(content().string(containsString("data-order=\"" + orderNo + "\"")));
 
         CustomerOrder order = onlyOrder();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
@@ -176,7 +179,7 @@ class PaymentFlowTest {
         MockHttpSession session = englishCartWith(1);
 
         mvc.perform(post("/checkout").session(session).with(csrf()).param("lang", "en")
-                        .param("customerName", "John").param("phone", "+1 415 555 0100").param("address", "SF").param("country", "US"))
+                        .param("customerName", "John").param("phone", "+1 415 555 0100").param("address", "1 Market St").param("city", "SF").param("postalCode", "94105").param("country", "US"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Online payment is temporarily unavailable")));
 

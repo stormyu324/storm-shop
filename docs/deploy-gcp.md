@@ -216,6 +216,9 @@ gcloud builds submit --tag us-west1-docker.pkg.dev/你的项目ID/shop/storm-sho
 SPRING_PROFILES_ACTIVE: prod
 ADMIN_USERNAME: admin
 PUBLIC_BASE_URL: https://shop.example.com
+STORE_LEGAL_NAME: 公司或个体户的法定名称
+STORE_ADDRESS: 经营地址
+STORE_EMAIL: support@example.com
 DB_URL: jdbc:mysql://数据库私有IP:3306/shop?sslMode=REQUIRED&serverTimezone=UTC
 DB_USERNAME: shop
 DB_POOL_MAX: "10"

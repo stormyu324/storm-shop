@@ -19,7 +19,8 @@
             <div class="detail">
               <div><b>收货信息</b>
                 <p>{{ row.customerName }}　{{ row.phone }}</p>
-                <p>{{ countryName(row.country) }} {{ row.address }}</p>
+                <p>{{ row.address }}</p>
+                <p>{{ [row.city, row.shipRegion, row.postalCode, countryName(row.country)].filter(Boolean).join('，') }}</p>
                 <p v-if="row.note" class="muted">备注：{{ row.note }}</p>
               </div>
               <div><b>商品</b>

@@ -72,7 +72,7 @@ public class OrderFulfillmentService {
             try (OutputStreamWriter writer = new OutputStreamWriter(out, StandardCharsets.UTF_8);
                  CSVPrinter csv = new CSVPrinter(writer, CSVFormat.DEFAULT.builder()
                          .setHeader("订单号", "状态", "下单时间", "币种", "总额", "收件人", "电话", "邮箱",
-                                 "国家", "收货地址", "备注", "商品明细", "承运商", "运单号", "物流链接")
+                                 "国家", "收货地址", "城市", "州/省", "邮编", "备注", "商品明细", "承运商", "运单号", "物流链接")
                          .build())) {
                 for (CustomerOrder o : list) {
                     String itemsSummary = o.getItems().stream()
@@ -89,6 +89,9 @@ public class OrderFulfillmentService {
                             safe(o.getEmail()),
                             safe(o.getCountry()),
                             safe(o.getAddress()),
+                            safe(o.getShipCity()),
+                            safe(o.getShipRegion()),
+                            excelText(o.getShipPostalCode()),
                             safe(o.getNote()),
                             safe(itemsSummary),
                             safe(o.getCarrier()),

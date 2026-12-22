@@ -34,7 +34,7 @@
     </div>
     <form class="card" th:action="@{/checkout}" th:object="${form}" method="post"
           data-submit-once="submitOrder">
-        <div class="field" id="saved-addresses" hidden><label for="saved-address">会员地址 / Saved address</label><select id="saved-address"><option value="">手动填写 / Enter manually</option></select></div>
+        <div class="field" id="saved-addresses" hidden><label for="saved-address" th:text="${en} ? 'Saved address' : '会员地址'">会员地址</label><select id="saved-address"><option value="" th:text="${en} ? 'Enter manually' : '手动填写'">手动填写</option></select></div>
         <div class="field">
             <label for="email" th:text="${en} ? 'Email for order updates and secure lookup' : '邮箱（接收通知与查询验证码）'"></label>
             <input id="email" type="email" th:field="*{email}" maxlength="254" autocomplete="email">
@@ -60,26 +60,40 @@
             </select>
             <div class="err" th:errors="*{country}"></div>
         </div>
+        <div class="alert error" id="shipNotice" th:style="${cart.deliverable} ? 'display:none' : ''"
+             th:text="${cart.deliverable} ? '' : #{error.shipping.unavailable(${T(com.javastorm.shop.service.Countries).name(cart.country, #locale)})}"></div>
+        <div class="field">
+            <label for="address" th:text="#{checkout.address}">街道地址</label>
+            <input id="address" th:field="*{address}" required maxlength="300" autocomplete="street-address">
+            <div class="err" th:errors="*{address}"></div>
+        </div>
+        <div class="grid-2">
+            <div class="field">
+                <label for="city" th:text="#{checkout.city}">城市</label>
+                <input id="city" th:field="*{city}" maxlength="100" autocomplete="address-level2"
+                       th:attr="data-optional-countries=${cityOptionalCountries}">
+                <div class="err" th:errors="*{city}"></div>
+            </div>
+            <div class="field">
+                <label for="postalCode" th:text="#{checkout.postalCode}">邮编</label>
+                <input id="postalCode" th:field="*{postalCode}" maxlength="20" autocomplete="postal-code"
+                       th:attr="data-required-countries=${postalCodeCountries}">
+                <div class="err" th:errors="*{postalCode}"></div>
+            </div>
+        </div>
         <div class="field">
             <label for="region" th:text="#{checkout.region}">州 / 省</label>
             <input id="region" th:field="*{region}" maxlength="20" autocomplete="address-level1" list="region-options"
                    th:placeholder="#{checkout.regionHint}">
             <datalist id="region-options"></datalist>
             <p class="muted" id="regionNotice" th:hidden="${!tax.regionRequired()}" th:text="#{error.tax.regionRequired}"></p>
-            <div class="alert error" id="shipNotice" th:style="${cart.deliverable} ? 'display:none' : ''"
-                 th:text="${cart.deliverable} ? '' : #{error.shipping.unavailable(${T(com.javastorm.shop.service.Countries).name(cart.country, #locale)})}"></div>
-        </div>
-        <div class="field">
-            <label for="address" th:text="#{checkout.address}">收货地址</label>
-            <input id="address" th:field="*{address}" required maxlength="300" autocomplete="street-address">
-            <div class="err" th:errors="*{address}"></div>
         </div>
         <div class="field">
             <label for="note" th:text="#{checkout.note}">备注（可选）</label>
             <input id="note" th:field="*{note}" maxlength="500">
         </div>
-        <div class="field"><label for="couponCode">优惠码 / Coupon code</label><input id="couponCode" th:field="*{couponCode}" maxlength="40">
-          <button type="button" class="ghost" id="applyCoupon">试算优惠 / Apply code</button>
+        <div class="field"><label for="couponCode" th:text="${en} ? 'Coupon code (optional)' : '优惠码（可选）'">优惠码</label><input id="couponCode" th:field="*{couponCode}" maxlength="40">
+          <button type="button" class="ghost" id="applyCoupon" th:text="${en} ? 'Apply code' : '试算优惠'">试算优惠</button>
           <p id="couponFeedback" role="status"></p><p id="couponDiscount" class="muted"></p>
         </div>
         <div class="field" th:if="${paymentProviders != null and #lists.size(paymentProviders) > 1}">
@@ -90,10 +104,15 @@
             </select>
         </div>
         <p class="muted" th:text="${onlinePayment} ? #{checkout.onlinePayment} : #{checkout.noPayment}">本店暂未接入在线支付</p>
+        <p class="muted"><th:block th:text="#{checkout.agree}"></th:block> <a th:href="@{/pages/terms}" th:text="#{page.terms}" target="_blank"></a> · <a th:href="@{/pages/privacy}" th:text="#{page.privacy}" target="_blank"></a> · <a th:href="@{/pages/returns}" th:text="#{page.returns}" target="_blank"></a></p>
         <button type="submit" id="submitOrder" th:disabled="${!cart.deliverable}"
                 th:text="${onlinePayment} ? #{checkout.submitPay} : #{checkout.submit}">提交订单</button>
     </form>
 </main>
+<div hidden th:if="${@storeInfo.analyticsEnabled}" data-track="begin_checkout"
+     th:attr="data-value=${cart.total},data-currency=${cart.currency}">
+    <i th:each="l : ${cart.lines}" th:attr="data-sku=${l.product.sku},data-name=${l.product.title(en)},data-price=${l.unitPrice},data-quantity=${l.quantity}"></i>
+</div>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script th:src="@{/js/checkout.js}" defer></script>
 <script th:src="@{/js/member-checkout.js}" defer></script>

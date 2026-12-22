@@ -19,6 +19,7 @@ import com.javastorm.shop.service.CouponService;
 import com.javastorm.shop.service.MemberService;
 import com.javastorm.shop.service.OrderPlacer;
 import com.javastorm.shop.service.OrderService;
+import com.javastorm.shop.service.PostalAddresses;
 import com.javastorm.shop.service.Pricing;
 import com.javastorm.shop.service.SiteUrls;
 import com.javastorm.shop.web.form.CheckoutForm;
@@ -195,6 +196,7 @@ public class CartController {
             binding.rejectValue("country", "invalid",
                     messages.getMessage("checkout.country.required", null, LocaleContextHolder.getLocale()));
         }
+        checkCityAndPostalCode(form, binding);
         CartView view = view();
         if (view.isEmpty()) {
             return "redirect:/cart";
@@ -227,6 +229,34 @@ public class CartController {
             model.addAttribute("tax", taxes.quote(current.country(), form.getRegion(), current.subtotal(), current.shipping()));
             model.addAttribute("error", advice.message(e));
             return "store/checkout";
+        }
+    }
+
+    /** 必须填邮编的国家、可以不填城市的国家：结账页脚本据此切换必填。 */
+    @ModelAttribute("postalCodeCountries")
+    public String postalCodeCountries() {
+        return String.join(",", PostalAddresses.postalCodeCountries());
+    }
+
+    @ModelAttribute("cityOptionalCountries")
+    public String cityOptionalCountries() {
+        return String.join(",", PostalAddresses.CITY_OPTIONAL);
+    }
+
+    private void checkCityAndPostalCode(CheckoutForm form, BindingResult binding) {
+        if (binding.hasFieldErrors("country")) {
+            return;
+        }
+        Locale locale = LocaleContextHolder.getLocale();
+        if (PostalAddresses.cityRequired(form.getCountry()) && (form.getCity() == null || form.getCity().isBlank())) {
+            binding.rejectValue("city", "required", messages.getMessage("checkout.city.required", null, locale));
+        }
+        boolean missing = PostalAddresses.normalizePostalCode(form.getPostalCode()) == null;
+        if (missing && PostalAddresses.postalCodeRequired(form.getCountry())) {
+            binding.rejectValue("postalCode", "required", messages.getMessage("checkout.postalCode.required", null, locale));
+        } else if (!PostalAddresses.postalCodeValid(form.getCountry(), form.getPostalCode())) {
+            binding.rejectValue("postalCode", "invalid", messages.getMessage("checkout.postalCode.invalid",
+                    new Object[]{Countries.name(form.getCountry(), locale)}, locale));
         }
     }
 
