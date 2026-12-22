@@ -212,3 +212,28 @@ input[type=checkbox],input[type=radio] {min-height:0;}
     .product-card .info { padding: 10px 10px 14px; }
     .footer-links { align-items: flex-start; }
 }
+
+.policy h2 { font-size: 1.15rem; margin: 26px 0 8px; }
+.policy .card > h2:first-child { margin-top: 0; }
+.policy p, .policy li { line-height: 1.7; }
+.policy ul, .policy ol { padding-left: 22px; }
+.footer-button, .footer-button:hover { padding: 0; border: 0; background: none; color: #f5fbf6; font: inherit; box-shadow: none; }
+.cookie-banner {
+    position: fixed;
+    z-index: 50;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    color: #1f2f28;
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 34px #0003;
+}
+.cookie-banner[hidden] { display: none; }
+.cookie-banner p { margin: 0 0 12px; }
+.cookie-banner a { text-decoration: underline; }

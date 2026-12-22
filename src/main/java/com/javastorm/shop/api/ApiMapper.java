@@ -89,6 +89,6 @@ public class ApiMapper {
                 o.getCreatedAt(), o.getPaidAt(), o.getEmail(), o.getCarrier(), o.getTrackingNumber(),
                 o.getTrackingUrl(), o.getShippedAt(), o.getDiscountAmount(), o.getCouponCode(),
                 o.canConfirmOfflinePayment(), o.getRefundedAmount(), o.getRefundableAmount(), o.getTaxAmount(),
-                o.getShipRegion());
+                o.getShipRegion(), o.getShipCity(), o.getShipPostalCode());
     }
 }

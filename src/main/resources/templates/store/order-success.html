@@ -9,11 +9,16 @@
         <p class="muted" th:if="${processing}" th:text="#{order.processing}"></p>
         <p><th:block th:text="#{order.no}">订单号：</th:block><strong class="mono" th:text="${order.orderNo}"></strong></p>
         <p><th:block th:text="${paid} ? #{order.paidAmount} : #{order.amount}">应付金额：</th:block><span class="price" th:text="${@pricing.format(order.total, order.currency)}"></span></p>
-        <p class="muted" th:unless="${paid != null or processing != null}"><th:block th:text="#{order.receiver}">收货人：</th:block><span th:text="${order.customerName}"></span>, <span th:text="${order.address}"></span></p>
+        <p class="muted" th:unless="${paid != null or processing != null}"><th:block th:text="#{order.receiver}">收货人：</th:block><span th:text="${order.customerName}"></span>, <span th:text="${order.address}"></span><th:block th:if="${order.shipCity != null}">, <span th:text="${order.shipCity}"></span></th:block><th:block th:if="${order.shipPostalCode != null}"> <span th:text="${order.shipPostalCode}"></span></th:block></p>
         <a th:href="@{/orders/lookup}" class="btn ghost" th:text="${en} ? 'Track this order' : '查询订单与售后'"></a>
         <a th:href="@{/}" class="btn" th:text="#{order.continue}">继续购物</a>
     </div>
 </main>
+<!-- 只有确认收到款的订单才上报成交 -->
+<div hidden th:if="${@storeInfo.analyticsEnabled and paid == true}" data-track="purchase"
+     th:attr="data-order=${order.orderNo},data-value=${order.total},data-currency=${order.currency}">
+    <i th:each="i : ${order.items}" th:attr="data-sku=${i.sku},data-name=${i.productName},data-price=${i.unitPrice},data-quantity=${i.quantity}"></i>
+</div>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

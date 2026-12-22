@@ -117,6 +117,7 @@ git clone https://github.com/stormyu324/storm-shop.git
 
 ### 英文前台（美元 / 欧元结算）
 
+- 顾客第一次访问默认是英文、美元；只做国内生意时设 `DEFAULT_LANG=zh`。管理后台始终是中文。
 - 商城右上角点 **EN / 中文** 切换语言，选择会被记住；也可以直接访问 `/?lang=en`。
 - 英文模式显示商品的英文标题、英文描述和英文卖点，价格和订单默认用美元。英文资料没填时显示中文。
 - 英文前台右上角点 **€ EUR / $ USD** 切换结算币种，选择会被记住；也可以直接访问 `/?lang=en&cur=EUR`（例如欧洲广告的落地页）。
@@ -254,6 +255,10 @@ AI 只能推荐店里真实存在、正在销售的商品；同样的问题 10 �
 | `UPLOAD_DIR` | `./uploads` | 图片保存目录 |
 | `PORT` | `8080` | 端口 |
 | `DEMO_DATA` | `true` | 空库时是否写入示例数据 |
+| `DEFAULT_LANG` | `en` | 顾客第一次访问时的语言：`en`（美元）或 `zh`（人民币） |
+| `STORE_LEGAL_NAME` / `STORE_ADDRESS` / `STORE_EMAIL` / `STORE_PHONE` | 空 | 政策页和联系页上的卖家信息，正式营业前填写 |
+| `RETURN_DAYS` | `14` | 退货政策里的退货天数（欧盟、英国法定至少 14 天） |
+| `GA_MEASUREMENT_ID` / `META_PIXEL_ID` | 空（不启用） | Google Analytics 4 和 Meta Pixel 编号 |
 | `CNY_PER_USD` | `7.10` | 美元价格未填写时的换算汇率（1 美元 = 多少人民币） |
 | `CNY_PER_EUR` | `7.80` | 欧元价格未填写时的换算汇率（1 欧元 = 多少人民币） |
 | `PUBLIC_BASE_URL` | 空（使用当前访问地址） | 网站对外网址，导出平台表格时用于拼完整图片链接 |
@@ -280,6 +285,14 @@ SPRING_PROFILES_ACTIVE=prod ADMIN_PASSWORD=你的强密码 java -jar target/shop
   `proxy_set_header X-Forwarded-Proto $scheme;`。代理在公网上（例如 CDN 直接连到本程序）时，
   设环境变量 `TRUSTED_PROXIES=代理地址的正则`，否则所有顾客会共用代理的限流额度。配好后用管理员账号打开
   `/api/admin/diagnostics/client-ip`，显示的应该是你自己的公网 IP
+
+### 政策页和广告统计
+
+- 页脚有配送说明、退换货政策、隐私政策、服务条款、联系我们五个页面（`/pages/...`），中英文都有。
+  正文是**通用模板**，在 `src/main/resources/templates/store/policy.html`，上线前请按自己的实际做法核对修改，最好请懂当地法规的人看一遍。
+- 填了 `GA_MEASUREMENT_ID` 或 `META_PIXEL_ID` 后，前台会出现 Cookie 同意提示。**顾客点“接受”之前不加载任何第三方脚本**，页脚可以随时改选择。
+  上报的事件：看商品、加购物车、开始结账、付款成功（只算确认收到款的订单）。商品编号用 SKU。
+- 设了 `SECURITY_CSP` 时以它为准，要自己放行统计平台的域名；没设时程序自动放行，后台页面不放行。
 
 ### 集群部署（服务器长期营业）
 

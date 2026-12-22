@@ -23,7 +23,12 @@
    <div class="field"><label for="address-phone">电话 / Phone</label><input id="address-phone" required maxlength="30" autocomplete="tel"></div>
   </div>
   <div class="field"><label for="address-country">国家 / Country</label><select id="address-country" required></select></div>
-  <div class="field"><label for="address-text">地址 / Address</label><input id="address-text" required maxlength="300" autocomplete="street-address"></div>
+  <div class="field"><label for="address-text">街道地址 / Street address</label><input id="address-text" required maxlength="300" autocomplete="street-address"></div>
+  <div class="grid-2">
+   <div class="field"><label for="address-city">城市 / City</label><input id="address-city" maxlength="100" autocomplete="address-level2"></div>
+   <div class="field"><label for="address-region">州或省代码 / State or province code</label><input id="address-region" maxlength="20" autocomplete="address-level1"></div>
+   <div class="field"><label for="address-postal">邮编 / ZIP or postal code</label><input id="address-postal" maxlength="20" autocomplete="postal-code"></div>
+  </div>
   <p><label><input id="address-preferred" type="checkbox"> 默认地址 / Default address</label></p>
   <div class="actions"><button type="submit">保存地址 / Save address</button><button id="address-new" class="ghost" type="button">新建地址 / New address</button></div>
  </form></section>

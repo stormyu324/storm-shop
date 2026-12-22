@@ -25,6 +25,15 @@ public class MemberAddress {
     @Column(length = 300)
     private String address;
 
+    @Column(length = 100)
+    private String city;
+
+    @Column(length = 20)
+    private String region;
+
+    @Column(length = 20)
+    private String postalCode;
+
     private boolean preferred;
 
     private boolean active = true;
@@ -75,6 +84,30 @@ public class MemberAddress {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public void setRegion(String region) {
+        this.region = region;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public void setPostalCode(String postalCode) {
+        this.postalCode = postalCode;
     }
 
     public boolean isPreferred() {

@@ -111,6 +111,8 @@ public class OrderService {
         order.setCustomerName(form.getCustomerName().trim());
         order.setPhone(form.getPhone().trim());
         order.setAddress(form.getAddress().trim());
+        order.setShipCity(form.getCity() == null || form.getCity().isBlank() ? null : form.getCity().trim());
+        order.setShipPostalCode(PostalAddresses.normalizePostalCode(form.getPostalCode()));
         order.setNote(form.getNote());
         order.setCountry(form.getCountry());
         order.setEmail(form.getEmail());

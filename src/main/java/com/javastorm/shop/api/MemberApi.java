@@ -79,6 +79,9 @@ public class MemberApi {
             @NotBlank @Pattern(regexp = "^[0-9+()\\- ]{6,30}$") String phone,
             @NotBlank @Size(min = 2, max = 2) String country,
             @NotBlank @Size(max = 300) String address,
+            @Size(max = 100) String city,
+            @Size(max = 20) String region,
+            @Size(max = 20) String postalCode,
             boolean preferred,
             boolean active) {}
 
@@ -157,6 +160,9 @@ public class MemberApi {
                 req.phone(),
                 req.country(),
                 req.address(),
+                req.city(),
+                req.region(),
+                req.postalCode(),
                 req.preferred(),
                 req.active());
     }

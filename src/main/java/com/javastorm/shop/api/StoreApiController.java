@@ -32,6 +32,7 @@ import com.javastorm.shop.service.OrderPlacer;
 import com.javastorm.shop.service.OrderService;
 import com.javastorm.shop.service.OrderSubmissionGuard;
 import com.javastorm.shop.service.ProductService;
+import com.javastorm.shop.service.PostalAddresses;
 import com.javastorm.shop.service.SiteUrls;
 import com.javastorm.shop.service.VariantService;
 import com.javastorm.shop.web.form.CheckoutForm;
@@ -226,12 +227,17 @@ public class StoreApiController {
         form.setCouponCode(req.couponCode());
         form.setCountry(req.country());
         form.setRegion(req.region());
+        form.setCity(req.city());
+        form.setPostalCode(req.postalCode());
         Map<String, String> errors = new LinkedHashMap<>();
         for (ConstraintViolation<CheckoutForm> v : validator.validate(form)) {
             errors.putIfAbsent(v.getPropertyPath().toString(), v.getMessage());
         }
         if (!errors.containsKey("country") && !Countries.isValid(form.getCountry())) {
             errors.put("country", "国家代码无效");
+        }
+        if (!errors.containsKey("postalCode") && !PostalAddresses.postalCodeValid(form.getCountry(), form.getPostalCode())) {
+            errors.put("postalCode", "邮编格式不正确 / Invalid postal code");
         }
         if (!errors.isEmpty()) {
             throw new ApiValidationException(errors);

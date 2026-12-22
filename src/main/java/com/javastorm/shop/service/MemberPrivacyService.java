@@ -78,6 +78,9 @@ public class MemberPrivacyService {
             row.put("phone", a.getPhone());
             row.put("country", a.getCountry());
             row.put("address", a.getAddress());
+            row.put("city", a.getCity());
+            row.put("region", a.getRegion());
+            row.put("postalCode", a.getPostalCode());
             row.put("default", a.isPreferred());
             row.put("active", a.isActive());
             return row;
@@ -100,6 +103,9 @@ public class MemberPrivacyService {
         row.put("phone", o.getPhone());
         row.put("country", o.getCountry());
         row.put("address", o.getAddress());
+        row.put("city", o.getShipCity());
+        row.put("region", o.getShipRegion());
+        row.put("postalCode", o.getShipPostalCode());
         row.put("email", o.getEmail());
         row.put("note", o.getNote());
         row.put("items", o.getItems().stream().map(i -> Map.of(
@@ -154,6 +160,8 @@ public class MemberPrivacyService {
             o.setCustomerName(ANONYMIZED);
             o.setPhone("-");
             o.setAddress("-");
+            o.setShipCity(null);
+            o.setShipPostalCode(null);
             o.setNote(null);
             o.setEmail(null);
         }

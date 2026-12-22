@@ -41,6 +41,9 @@
             document.getElementById('phone').value = a.phone;
             document.getElementById('country').value = a.country;
             document.getElementById('address').value = a.address;
+            document.getElementById('city').value = a.city || '';
+            document.getElementById('region').value = a.region || '';
+            document.getElementById('postalCode').value = a.postalCode || '';
             document.getElementById('country').dispatchEvent(new Event('change'));
         }
         select.addEventListener('change', fill);

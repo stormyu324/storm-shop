@@ -109,7 +109,8 @@ public final class AdminDtos {
             @Schema(description = "累计已退款金额") BigDecimal refundedAmount,
             @Schema(description = "还能退款的金额") BigDecimal refundableAmount,
             @Schema(description = "销售税（已计入 total）") BigDecimal taxAmount,
-            @Schema(description = "收货州 / 省") String shipRegion) {
+            @Schema(description = "收货州 / 省") String shipRegion,
+            @Schema(description = "收货城市；旧订单为空，写在 address 里") String city, String postalCode) {
     }
 
     public record StatusChange(@NotNull OrderStatus status) {
