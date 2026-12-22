@@ -99,7 +99,7 @@ class PaymentFlowTest {
 
     String checkout(MockHttpSession session) throws Exception {
         return mvc.perform(post("/checkout").session(session).with(csrf()).param("lang", "en")
-                        .param("customerName", "John Smith").param("phone", "+1 415 555 0100")
+                        .param("customerName", "John Smith").param("email", "buyer@example.invalid").param("phone", "+1 415 555 0100")
                         .param("address", "1 Market St").param("city", "San Francisco").param("postalCode", "94105").param("country", "US"))
                 .andReturn().getResponse().getRedirectedUrl();
     }
@@ -179,7 +179,7 @@ class PaymentFlowTest {
         MockHttpSession session = englishCartWith(1);
 
         mvc.perform(post("/checkout").session(session).with(csrf()).param("lang", "en")
-                        .param("customerName", "John").param("phone", "+1 415 555 0100").param("address", "1 Market St").param("city", "SF").param("postalCode", "94105").param("country", "US"))
+                        .param("customerName", "John").param("email", "buyer@example.invalid").param("phone", "+1 415 555 0100").param("address", "1 Market St").param("city", "SF").param("postalCode", "94105").param("country", "US"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Online payment is temporarily unavailable")));
 
@@ -214,7 +214,7 @@ class PaymentFlowTest {
         MockHttpSession session = new MockHttpSession();
         mvc.perform(post("/cart/add").session(session).with(csrf()).param("productId", tee.getId().toString()));
         mvc.perform(post("/checkout").session(session).with(csrf())
-                        .param("customerName", "张三").param("phone", "13800000000").param("address", "北京市").param("country", "CN"))
+                        .param("customerName", "张三").param("email", "buyer@example.invalid").param("phone", "13800000000").param("address", "北京市").param("country", "CN"))
                 .andExpect(redirectedUrl("/order-success"));
         assertThat(onlyOrder().getStatus()).isEqualTo(OrderStatus.PLACED);
     }

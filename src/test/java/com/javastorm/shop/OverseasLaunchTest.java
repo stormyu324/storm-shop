@@ -1,8 +1,10 @@
 package com.javastorm.shop;
 
 import com.javastorm.shop.domain.CustomerOrder;
+import com.javastorm.shop.domain.MemberAccount;
 import com.javastorm.shop.domain.Product;
 import com.javastorm.shop.domain.ProductStatus;
+import com.javastorm.shop.repository.MemberRepository;
 import com.javastorm.shop.repository.OrderRepository;
 import com.javastorm.shop.repository.ProductRepository;
 import com.javastorm.shop.service.StoreInfo;
@@ -20,6 +22,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +51,7 @@ class OverseasLaunchTest {
     @Autowired MockMvc mvc;
     @Autowired ProductRepository products;
     @Autowired OrderRepository orders;
+    @Autowired MemberRepository members;
 
     private Product leash;
 
@@ -72,7 +76,7 @@ class OverseasLaunchTest {
 
     private ResultActions checkout(String country, String city, String postalCode) throws Exception {
         return mvc.perform(post("/checkout").session(cart()).with(csrf())
-                .param("customerName", "John").param("phone", "+1 415 555 0100").param("address", "1 Market St")
+                .param("customerName", "John").param("email", "buyer@example.invalid").param("phone", "+1 415 555 0100").param("address", "1 Market St")
                 .param("country", country).param("city", city).param("postalCode", postalCode));
     }
 
@@ -104,6 +108,35 @@ class OverseasLaunchTest {
 
         // 没有邮编的地区不强制
         checkout("HK", "", "").andExpect(redirectedUrl("/order-success"));
+    }
+
+    @Test
+    void checkoutRequiresEmail() throws Exception {
+        long before = orders.count();
+        mvc.perform(post("/checkout").session(cart()).with(csrf())
+                        .param("customerName", "John").param("phone", "+1 415 555 0100").param("address", "1 Market St")
+                        .param("country", "US").param("city", "Austin").param("postalCode", "78701").param("email", " "))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Please enter your email")));
+        assertThat(orders.count()).isEqualTo(before);
+    }
+
+    @Test
+    void memberCheckoutUsesMemberEmail() throws Exception {
+        String email = "member-" + UUID.randomUUID() + "@example.invalid";
+        MemberAccount member = new MemberAccount();
+        member.setEmail(email);
+        member = members.saveAndFlush(member);
+        MockHttpSession session = cart();
+        session.setAttribute("memberId", member.getId());
+        session.setAttribute("memberExpiry", Instant.now().plusSeconds(3600));
+
+        mvc.perform(get("/checkout").session(session)).andExpect(content().string(containsString(email)));
+        mvc.perform(post("/checkout").session(session).with(csrf())
+                        .param("customerName", "John").param("phone", "+1 415 555 0100").param("address", "1 Market St")
+                        .param("country", "US").param("city", "Austin").param("postalCode", "78701"))
+                .andExpect(redirectedUrl("/order-success"));
+        assertThat(orders.findAll()).anyMatch(o -> email.equals(o.getEmail()));
     }
 
     @Test
