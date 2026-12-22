@@ -67,7 +67,7 @@ class AdminApiLoginTest {
 
         mvc.perform(get("/api/admin/dashboard").session(loggedIn)).andExpect(status().isOk());
         mvc.perform(post("/api/admin/categories").session(loggedIn).cookie(xsrf).header("X-XSRF-TOKEN", token)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"数码\",\"sortOrder\":1}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"登录测试-" + java.util.UUID.randomUUID() + "\",\"sortOrder\":1}"))
                 .andExpect(status().isCreated());
         // 后台页面（Vue）和接口用同一个会话
         mvc.perform(get("/admin/products").session(loggedIn)).andExpect(status().isOk());
