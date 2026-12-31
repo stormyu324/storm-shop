@@ -209,6 +209,32 @@ class CustomerOrderCareTest {
     }
 
     @Test
+    void customerSeesPlainFailureNoteWhileAdminKeepsInstructions() throws Exception {
+        CustomerOrder o = order(OrderStatus.PAID, true);
+        var request = care.request(o.getId(), "Broken");
+        care.decide(o.getId(), request.id(), "APPROVE", "");
+        when(stripe.refund(any(), any(), eq(request.id().toString()), isNull()))
+                .thenReturn(new StripePaymentService.RefundState(null, "failed"));
+        care.processRefunds();
+
+        var admin = care.cases(o.getId()).get(0);
+        assertThat(admin.decisionNote()).contains("重新批准");
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("customerOrderId", o.getId());
+        session.setAttribute("customerOrderExpiry", java.time.Instant.now().plusSeconds(600));
+        String body = mvc.perform(get("/api/customer/orders/current").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cases[0].state").value("FAILED"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(body).contains("商家正在处理").contains("The store is working on it")
+                .doesNotContain("重新批准").doesNotContain("支付平台");
+        OrderMail mail = mails.findAll().stream()
+                .filter(m -> m.getEventKey().equals(o.getId() + ":AFTER_SALE_" + request.id() + "_FAILED"))
+                .findFirst().orElseThrow();
+        assertThat(mail.getBody()).contains("商家正在处理").doesNotContain("FAILED");
+    }
+
+    @Test
     void codesExpireAndBadAttemptsAreBounded() {
         CustomerOrder o = order(OrderStatus.PLACED, false);
         String id = access.request(o.getOrderNo(), o.getEmail(), "test-" + UUID.randomUUID());

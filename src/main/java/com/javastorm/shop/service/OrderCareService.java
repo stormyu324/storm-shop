@@ -79,7 +79,25 @@ public class OrderCareService {
             boolean returnRequired,
             String returnCarrier,
             String returnTracking,
-            LocalDateTime returnedAt) {}
+            LocalDateTime returnedAt) {
+
+        /** 给顾客看的版本：退款失败时的备注是写给商家的操作说明，换成通用说明。 */
+        public CaseView forCustomer() {
+            return new CaseView(id, reason, state, customerNote(state, decisionNote), createdAt, updatedAt,
+                    history.stream()
+                            .map(h -> new HistoryView(h.state(), customerNote(h.state(), h.note()), h.createdAt()))
+                            .toList(),
+                    refundAmount, returnRequired, returnCarrier, returnTracking, returnedAt);
+        }
+    }
+
+    /** 顾客看到的退款失败说明（订单查询页、邮件）。 */
+    private static final String CUSTOMER_FAILED_NOTE =
+            "退款遇到问题，商家正在处理 / There was a problem with your refund. The store is working on it";
+
+    static String customerNote(String state, String note) {
+        return "FAILED".equals(state) ? CUSTOMER_FAILED_NOTE : note;
+    }
 
     public List<CaseView> cases(Long orderId) {
         return cases.findByOrderIdOrderByIdDesc(orderId).stream()
@@ -359,6 +377,7 @@ public class OrderCareService {
             case "MANUAL_REQUIRED" -> "商家将线下退款 / Refund will be made offline";
             case "SUCCEEDED" -> "退款已完成 / Refund completed";
             case "REJECTED" -> "申请未通过 / Request declined";
+            case "FAILED" -> CUSTOMER_FAILED_NOTE;
             default -> a.getState();
         };
     }
@@ -465,7 +484,7 @@ public class OrderCareService {
         a.setUpdatedAt(LocalDateTime.now());
         if (!"PROCESSING".equals(a.getState())) {
             record(a);
-            mail.order(order, "AFTER_SALE_" + a.getId() + "_" + a.getState(), "售后进度 / After-sales: " + a.getState());
+            mail.order(order, "AFTER_SALE_" + a.getId() + "_" + a.getState(), "售后进度 / After-sales: " + stateText(a));
         }
     }
 }
