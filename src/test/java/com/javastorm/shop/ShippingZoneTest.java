@@ -174,7 +174,7 @@ class ShippingZoneTest {
 
         // 直接提交被拒绝，不会生成订单
         mvc.perform(post("/checkout").session(session).with(csrf()).param("lang", "en")
-                        .param("customerName", "Ana").param("phone", "+55 11 5555 0100").param("address", "São Paulo")
+                        .param("customerName", "Ana").param("email", "buyer@example.invalid").param("phone", "+55 11 5555 0100").param("address", "São Paulo")
                         .param("country", "BR"))
                 .andExpect(content().string(containsString("Sorry, we don&#39;t ship to Brazil yet")));
         assertThat(orders.count()).isZero();

@@ -37,7 +37,7 @@
         <div class="field" id="saved-addresses" hidden><label for="saved-address" th:text="${en} ? 'Saved address' : '会员地址'">会员地址</label><select id="saved-address"><option value="" th:text="${en} ? 'Enter manually' : '手动填写'">手动填写</option></select></div>
         <div class="field">
             <label for="email" th:text="${en} ? 'Email for order updates and secure lookup' : '邮箱（接收通知与查询验证码）'"></label>
-            <input id="email" type="email" th:field="*{email}" maxlength="254" autocomplete="email">
+            <input id="email" type="email" th:field="*{email}" required maxlength="254" autocomplete="email">
             <div class="err" th:errors="*{email}"></div>
         </div>
         <h2 th:text="#{checkout.shipping}">收货信息</h2>

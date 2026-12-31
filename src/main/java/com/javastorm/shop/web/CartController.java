@@ -196,6 +196,14 @@ public class CartController {
             binding.rejectValue("country", "invalid",
                     messages.getMessage("checkout.country.required", null, LocaleContextHolder.getLocale()));
         }
+        // 已登录会员的订单邮箱固定为会员邮箱；其他顾客必须填，否则下单后查不了物流、也收不到通知
+        var member = members.current(httpSession);
+        if (member != null) {
+            form.setEmail(member.getEmail());
+        } else if (form.getEmail() == null) {
+            binding.rejectValue("email", "required",
+                    messages.getMessage("checkout.email.required", null, LocaleContextHolder.getLocale()));
+        }
         checkCityAndPostalCode(form, binding);
         CartView view = view();
         if (view.isEmpty()) {
@@ -208,10 +216,6 @@ public class CartController {
             return "store/checkout";
         }
         try {
-            var member = members.current(httpSession);
-            if (member != null) {
-                form.setEmail(member.getEmail());
-            }
             Currency currency = LocaleConfig.currentCurrency();
             boolean online = gateways.anyEnabledFor(currency);
             CustomerOrder order = orderPlacer.place(cart, form, currency, online);
