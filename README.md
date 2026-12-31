@@ -310,7 +310,8 @@ SPRING_PROFILES_ACTIVE=prod ADMIN_PASSWORD=你的强密码 java -jar target/shop
 ./mvnw verify    # 再加上覆盖率下限检查，CI 用这个
 ```
 
-默认用内存数据库。在 MySQL 上跑全部测试（先建一个空的 `shop_test` 库，建法同上）：
+默认用内存数据库。在 MySQL 上跑全部测试（先建一个空的 `shop_test` 库，建法同上；
+再执行 ``GRANT ALL PRIVILEGES ON `shop_test_%`.* TO 'shop'@'localhost';``，多节点同时启动的测试会临时建库、用完删掉）：
 
 ```bash
 ./mvnw test -Dspring.datasource.url=jdbc:mysql://localhost:3306/shop_test -Dspring.datasource.username=shop -Dspring.datasource.password=你的密码
