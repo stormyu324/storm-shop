@@ -53,6 +53,14 @@
         REJECTED: ['已驳回', 'Rejected'],
         FAILED: ['处理异常，等待商家核查', 'Requires merchant review']
     };
+    // 接口里的失败说明是中英文双语（邮件也用），页面上只显示顾客当前的语言
+    const noteOf = (state, note) =>
+        state === 'FAILED'
+            ? text(
+                  '退款遇到问题，商家正在处理',
+                  'There was a problem with your refund. The store is working on it.'
+              )
+            : note;
     let returnCaseId = null;
     const invoiceStates = {
         REQUESTED: ['已申请，等待商家开具（可以修改后重新提交）', 'Requested. You can still edit it.'],
@@ -106,15 +114,18 @@
                     (c.refundAmount ? ' · ' + text('退款 ', 'Refund ') + o.currency + ' ' + c.refundAmount : '') +
                     ' · ' +
                     c.reason +
-                    (c.decisionNote ? ' · ' + c.decisionNote : '') +
+                    (c.decisionNote ? ' · ' + noteOf(c.state, c.decisionNote) : '') +
                     '\n' +
                     c.history
                         .map(
-                            (h) =>
+                            (h, i) =>
                                 h.createdAt.replace('T', ' ').slice(0, 16) +
                                 ' · ' +
                                 (states[h.state] ? text(...states[h.state]) : h.state) +
-                                (h.note ? ' · ' + h.note : '')
+                                // 最后一条的备注就是上面摘要里的那句，不再重复
+                                (h.note && !(i === c.history.length - 1 && h.note === c.decisionNote)
+                                    ? ' · ' + noteOf(h.state, h.note)
+                                    : '')
                         )
                         .join('\n')
             )
