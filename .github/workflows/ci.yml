@@ -140,7 +140,8 @@ jobs:
           mysql -h 127.0.0.1 -uroot -pci-root -e "
             DROP DATABASE shop_test;
             CREATE DATABASE shop_test CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
-            GRANT ALL PRIVILEGES ON shop_test.* TO 'shop'@'%';"
+            GRANT ALL PRIVILEGES ON shop_test.* TO 'shop'@'%';
+            GRANT ALL PRIVILEGES ON \`shop_test_%\`.* TO 'shop'@'%';"
       - name: Run Maven test suite on MySQL
         run: |
           chmod +x mvnw
