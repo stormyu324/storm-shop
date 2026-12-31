@@ -43,6 +43,9 @@
         <el-button v-if="can('ADMIN') && c.state === 'MANUAL_REQUIRED'" :disabled="busy" @click="decide(c, 'CONFIRM_MANUAL')">
           确认线下退款已完成
         </el-button>
+        <el-button v-if="can('ADMIN') && c.state === 'FAILED'" :disabled="busy" @click="decide(c, 'CONFIRM_MANUAL')">
+          已在支付平台退款，确认完成
+        </el-button>
       </el-card>
       <el-button :disabled="busy" @click="createCase">代顾客登记售后</el-button>
       <el-button :disabled="busy" @click="execute(reload)">刷新进度</el-button>
@@ -182,7 +185,7 @@ async function submitForm() {
 async function decide(c, action) {
   await execute(async () => {
     let note = ''
-    note = await prompt(action === 'REJECT' ? '请填写驳回原因' : '请填写已完成的线下退款凭据或参考号')
+    note = await prompt(action === 'REJECT' ? '请填写驳回原因' : '请先核实钱已经退给顾客，再填写退款凭据或参考号')
     await api.post(base() + '/after-sales/' + c.id, { action, note })
   })
 }

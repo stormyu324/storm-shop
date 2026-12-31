@@ -79,7 +79,25 @@ public class OrderCareService {
             boolean returnRequired,
             String returnCarrier,
             String returnTracking,
-            LocalDateTime returnedAt) {}
+            LocalDateTime returnedAt) {
+
+        /** 给顾客看的版本：退款失败时的备注是写给商家的操作说明，换成通用说明。 */
+        public CaseView forCustomer() {
+            return new CaseView(id, reason, state, customerNote(state, decisionNote), createdAt, updatedAt,
+                    history.stream()
+                            .map(h -> new HistoryView(h.state(), customerNote(h.state(), h.note()), h.createdAt()))
+                            .toList(),
+                    refundAmount, returnRequired, returnCarrier, returnTracking, returnedAt);
+        }
+    }
+
+    /** 顾客看到的退款失败说明（订单查询页、邮件）。 */
+    private static final String CUSTOMER_FAILED_NOTE =
+            "退款遇到问题，商家正在处理 / There was a problem with your refund. The store is working on it";
+
+    static String customerNote(String state, String note) {
+        return "FAILED".equals(state) ? CUSTOMER_FAILED_NOTE : note;
+    }
 
     public List<CaseView> cases(Long orderId) {
         return cases.findByOrderIdOrderByIdDesc(orderId).stream()
@@ -168,6 +186,10 @@ public class OrderCareService {
                 .contains(order.getStatus())) {
             throw new BusinessException("当前订单状态不允许申请售后");
         }
+        if (order.getPaidAt() == null) {
+            // 线下订单还没收到钱：没有钱可退；如果放行，进行中的售后还会让超时自动取消跳过这单，库存一直被占着
+            throw new BusinessException("订单还没有付款记录，不能申请退款；如已付款请联系商家 / This order has no recorded payment, so it cannot be refunded");
+        }
         if (order.getRefundableAmount().signum() <= 0) {
             throw new BusinessException("订单金额已全部退款");
         }
@@ -220,8 +242,16 @@ public class OrderCareService {
             if (order.getStatus() == OrderStatus.REFUNDED || order.getRefundableAmount().signum() <= 0) {
                 throw new BusinessException("订单已全部退款");
             }
+            if (order.getPaidAt() == null) {
+                throw new BusinessException("订单还没有付款记录，不能退款：已线下收款的请先确认收款，没收到钱的请驳回申请后取消订单");
+            }
             if ("REQUESTED".equals(a.getState())) {
                 a.setRefundAmount(checkedAmount(order, amount));
+            } else if (amount != null && !a.isProviderFailed() && order.getPaymentSessionId() != null
+                    && a.getRefundAmount() != null && amount.compareTo(a.getRefundAmount()) != 0) {
+                // 上次是“结果不明确”的失败：重试沿用同一个退款请求编号，支付平台可能已经退过这笔钱，
+                // 改金额会被支付平台当成冲突的请求拒绝，退款会一直卡住
+                throw new BusinessException("上次退款结果不明确，不能修改金额；请先到支付平台后台核实这笔退款，再按原金额重新批准");
             } else if (amount != null) {
                 // 退款失败后重新批准时可以改金额
                 a.setRefundAmount(checkedAmount(order, amount));
@@ -241,7 +271,8 @@ public class OrderCareService {
             detail = join("已收到退货" + (note == null || note.isBlank() ? "" : "：" + note), restock(order, restock));
             startRefund(order, a);
         } else if ("CONFIRM_MANUAL".equals(action)) {
-            if (!"MANUAL_REQUIRED".equals(a.getState()) || note == null || note.isBlank()) {
+            // FAILED 也可以确认：钱已经在支付平台后台退掉时，再自动退款只会一直被拒绝
+            if (!Set.of("MANUAL_REQUIRED", "FAILED").contains(a.getState()) || note == null || note.isBlank()) {
                 throw new BusinessException("请核实线下退款并填写退款凭据");
             }
             finish(order, a);
@@ -346,6 +377,7 @@ public class OrderCareService {
             case "MANUAL_REQUIRED" -> "商家将线下退款 / Refund will be made offline";
             case "SUCCEEDED" -> "退款已完成 / Refund completed";
             case "REJECTED" -> "申请未通过 / Request declined";
+            case "FAILED" -> CUSTOMER_FAILED_NOTE;
             default -> a.getState();
         };
     }
@@ -438,7 +470,7 @@ public class OrderCareService {
             } else if (Set.of("failed", "canceled").contains(result.status())) {
                 a.setState("FAILED");
                 a.setProviderFailed(true);
-                a.setDecisionNote("支付平台退款失败，请核查后重试");
+                a.setDecisionNote("支付平台没有完成这笔退款；请到支付平台核查剩余可退金额，再重新批准（可以改金额），已在平台退款的请直接确认");
             }
             a.setNextAttempt(LocalDateTime.now().plusMinutes(5));
         } else {
@@ -452,7 +484,7 @@ public class OrderCareService {
         a.setUpdatedAt(LocalDateTime.now());
         if (!"PROCESSING".equals(a.getState())) {
             record(a);
-            mail.order(order, "AFTER_SALE_" + a.getId() + "_" + a.getState(), "售后进度 / After-sales: " + a.getState());
+            mail.order(order, "AFTER_SALE_" + a.getId() + "_" + a.getState(), "售后进度 / After-sales: " + stateText(a));
         }
     }
 }

@@ -333,6 +333,8 @@ input[type=file]::file-selector-button {
 .spec { display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: .88rem; margin-bottom: 22px; }
 .spec b { color: var(--text-2); font-weight: 600; font-family: var(--mono); }
 .description { white-space: pre-wrap; color: var(--text-2); }
+/* 订单查询页的售后记录：每条记录单独一行 */
+#cases li { white-space: pre-line; }
 .qty { width: 90px; }
 .divider { border: 0; height: 1px; background: linear-gradient(90deg, var(--border), transparent); margin: 26px 0; }
 

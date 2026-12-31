@@ -136,21 +136,21 @@ public class CustomerOrderApi {
         Long id = authorized(session);
         Map<String, Object> body = new java.util.LinkedHashMap<>();
         body.put("order", mapper.adminOrder(orders.findById(id).orElseThrow(this::forbidden)));
-        body.put("cases", care.cases(id));
+        body.put("cases", care.cases(id).stream().map(OrderCareService.CaseView::forCustomer).toList());
         body.put("invoice", invoices.forOrder(id).orElse(null));
         return body;
     }
 
     @PostMapping("/current/after-sales")
     public OrderCareService.CaseView request(@Valid @RequestBody Reason req, HttpSession session) {
-        return care.request(authorized(session), req.reason());
+        return care.request(authorized(session), req.reason()).forCustomer();
     }
 
     /** 商家要求退货时，顾客寄出后填写物流单号。 */
     @PostMapping("/current/after-sales/{caseId}/return")
     public OrderCareService.CaseView submitReturn(@PathVariable Long caseId, @Valid @RequestBody ReturnShipment req,
                                                   HttpSession session) {
-        return care.submitReturn(authorized(session), caseId, req.carrier(), req.trackingNumber());
+        return care.submitReturn(authorized(session), caseId, req.carrier(), req.trackingNumber()).forCustomer();
     }
 
     @DeleteMapping("/session")

@@ -94,6 +94,13 @@ class CustomerOrderCareTest {
         return orders.saveAndFlush(o);
     }
 
+    /** 线下收款、商家已确认收到钱的订单：售后退款只对有付款记录的订单开放。 */
+    private CustomerOrder paidOffline(OrderStatus state) {
+        CustomerOrder o = order(state, false);
+        o.setPaidAt(LocalDateTime.now());
+        return orders.saveAndFlush(o);
+    }
+
     @Test
     void shippingIsValidatedAndNotifiedOnce() {
         CustomerOrder o = order(OrderStatus.PAID, false);
@@ -132,7 +139,7 @@ class CustomerOrderCareTest {
 
     @Test
     void manualRefundRequiresEvidenceAndDoesNotRestockShippedGoods() {
-        CustomerOrder o = order(OrderStatus.SHIPPED, false);
+        CustomerOrder o = paidOffline(OrderStatus.SHIPPED);
         Long product = o.getItems().get(0).getProductId();
         var request = care.request(o.getId(), "Return");
         care.decide(o.getId(), request.id(), "APPROVE", "");
@@ -147,7 +154,7 @@ class CustomerOrderCareTest {
 
     @Test
     void verificationIsSingleUseAndRequiredForCustomerData() throws Exception {
-        CustomerOrder o = order(OrderStatus.PLACED, false);
+        CustomerOrder o = paidOffline(OrderStatus.PLACED);
         mvc.perform(get("/api/customer/orders/current")).andExpect(status().isUnauthorized());
         MockHttpSession session = new MockHttpSession();
         String body =
@@ -199,6 +206,32 @@ class CustomerOrderCareTest {
                                 .contentType("application/json")
                                 .content("{\"reason\":\"Support request\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void customerSeesPlainFailureNoteWhileAdminKeepsInstructions() throws Exception {
+        CustomerOrder o = order(OrderStatus.PAID, true);
+        var request = care.request(o.getId(), "Broken");
+        care.decide(o.getId(), request.id(), "APPROVE", "");
+        when(stripe.refund(any(), any(), eq(request.id().toString()), isNull()))
+                .thenReturn(new StripePaymentService.RefundState(null, "failed"));
+        care.processRefunds();
+
+        var admin = care.cases(o.getId()).get(0);
+        assertThat(admin.decisionNote()).contains("重新批准");
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("customerOrderId", o.getId());
+        session.setAttribute("customerOrderExpiry", java.time.Instant.now().plusSeconds(600));
+        String body = mvc.perform(get("/api/customer/orders/current").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cases[0].state").value("FAILED"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(body).contains("商家正在处理").contains("The store is working on it")
+                .doesNotContain("重新批准").doesNotContain("支付平台");
+        OrderMail mail = mails.findAll().stream()
+                .filter(m -> m.getEventKey().equals(o.getId() + ":AFTER_SALE_" + request.id() + "_FAILED"))
+                .findFirst().orElseThrow();
+        assertThat(mail.getBody()).contains("商家正在处理").doesNotContain("FAILED");
     }
 
     @Test
@@ -264,8 +297,8 @@ class CustomerOrderCareTest {
 
     @Test
     void rejectsCrossOrderReviewAndRequiresAdmin() throws Exception {
-        CustomerOrder first = order(OrderStatus.PLACED, false);
-        CustomerOrder other = order(OrderStatus.PLACED, false);
+        CustomerOrder first = paidOffline(OrderStatus.PLACED);
+        CustomerOrder other = paidOffline(OrderStatus.PLACED);
         var request = care.request(first.getId(), "Support");
         assertThatThrownBy(() -> care.decide(other.getId(), request.id(), "APPROVE", ""))
                 .isInstanceOf(BusinessException.class);
