@@ -31,9 +31,14 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.when;
 
 /** 代码审查发现的问题：未付款订单申请退款、极低价换算成 0、退款结果不明确后改金额重试 / 隔天重复退款。 */
 @SpringBootTest(properties = {"shop.mail.from=shop@example.invalid", "shop.demo-data=false", "shop.refunds.initial-delay-ms=3600000"})
@@ -163,10 +168,87 @@ class ReviewBugFixesTest {
         }
     }
 
+    @Test
+    void rejectedRefundCanBeReapprovedWithALowerAmount() {
+        CustomerOrder paid = order(OrderStatus.PAID, LocalDateTime.now(), "cs_rejected");
+        Long id = care.request(paid.getId(), "broken").id();
+        care.decide(paid.getId(), id, "APPROVE", null, new BigDecimal("24.00"), false, Map.of());
+        when(stripe.refund(any(), any(), eq(id.toString()), isNull()))
+                .thenReturn(new StripePaymentService.RefundState(null, "failed"));
+        care.processRefunds();
+        assertThat(cases.findById(id).orElseThrow().getState()).isEqualTo("FAILED");
+
+        care.decide(paid.getId(), id, "APPROVE", null, new BigDecimal("14.00"), false, Map.of());
+        when(stripe.refund(any(), any(), eq(id + "-retry-1"), isNull()))
+                .thenReturn(new StripePaymentService.RefundState("re_lower", "succeeded"));
+        care.processRefunds();
+        AfterSale done = cases.findById(id).orElseThrow();
+        assertThat(done.getState()).isEqualTo("SUCCEEDED");
+        assertThat(done.getRefundAmount()).isEqualByComparingTo("14.00");
+        assertThat(orders.findById(paid.getId()).orElseThrow().getRefundedAmount()).isEqualByComparingTo("14.00");
+    }
+
+    @Test
+    void refundAlreadyMadeOnThePlatformCanBeConfirmedWithEvidence() {
+        CustomerOrder paid = order(OrderStatus.PAID, LocalDateTime.now(), "cs_dashboard");
+        AfterSale a = new AfterSale();
+        a.setOrderId(paid.getId());
+        a.setReason("broken");
+        a.setState("FAILED");
+        a.setRefundAmount(new BigDecimal("24.00"));
+        cases.saveAndFlush(a);
+        assertThatThrownBy(() -> care.decide(paid.getId(), a.getId(), "CONFIRM_MANUAL", " "))
+                .isInstanceOf(BusinessException.class);
+        care.decide(paid.getId(), a.getId(), "CONFIRM_MANUAL", "re_from_dashboard");
+        assertThat(cases.findById(a.getId()).orElseThrow().getState()).isEqualTo("SUCCEEDED");
+        assertThat(orders.findById(paid.getId()).orElseThrow().getStatus()).isEqualTo(OrderStatus.REFUNDED);
+    }
+
+    @Test
+    void stripeRejectionIsAFailureButOutagesAndConflictsStayAmbiguous() throws IOException {
+        AtomicReference<String> type = new AtomicReference<>("invalid_request_error");
+        AtomicInteger status = new AtomicInteger(400);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/checkout/sessions/cs_1", ex -> reply(ex,
+                "{\"id\":\"cs_1\",\"object\":\"checkout.session\",\"client_reference_id\":\"ORD1\","
+                        + "\"payment_status\":\"paid\",\"payment_intent\":\"pi_1\"}"));
+        server.createContext("/v1/refunds", ex -> {
+            if ("POST".equals(ex.getRequestMethod())) {
+                reply(ex, status.get(), "{\"error\":{\"type\":\"" + type.get() + "\",\"message\":\"no\"}}");
+            } else {
+                reply(ex, "{\"object\":\"list\",\"url\":\"/v1/refunds\",\"has_more\":false,\"data\":[]}");
+            }
+        });
+        server.start();
+        try {
+            StripePaymentService real = new StripePaymentService("sk_test_review", "", "USD",
+                    "http://127.0.0.1:" + server.getAddress().getPort());
+            CustomerOrder o = new CustomerOrder();
+            o.setOrderNo("ORD1");
+            o.setPaymentSessionId("cs_1");
+            assertThat(real.refund(o, new BigDecimal("5.00"), "9", null))
+                    .isEqualTo(new StripePaymentService.RefundState(null, "failed"));
+
+            type.set("idempotency_error");
+            assertThatThrownBy(() -> real.refund(o, new BigDecimal("5.00"), "9", null))
+                    .isInstanceOf(BusinessException.class);
+            type.set("api_error");
+            status.set(500);
+            assertThatThrownBy(() -> real.refund(o, new BigDecimal("5.00"), "9", null))
+                    .isInstanceOf(BusinessException.class);
+        } finally {
+            server.stop(0);
+        }
+    }
+
     private static void reply(com.sun.net.httpserver.HttpExchange ex, String body) throws IOException {
+        reply(ex, 200, body);
+    }
+
+    private static void reply(com.sun.net.httpserver.HttpExchange ex, int status, String body) throws IOException {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().add("Content-Type", "application/json");
-        ex.sendResponseHeaders(200, bytes.length);
+        ex.sendResponseHeaders(status, bytes.length);
         ex.getResponseBody().write(bytes);
         ex.close();
     }

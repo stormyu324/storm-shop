@@ -122,7 +122,13 @@ public class StripePaymentService {
                         .putMetadata("after_sale_id", requestId).build();
                 var options = RequestOptions.builder()
                         .setIdempotencyKey("storm-refund-" + order.getOrderNo() + "-" + requestId).build();
-                refund = client.v1().refunds().create(params, options);
+                try {
+                    refund = client.v1().refunds().create(params, options);
+                } catch (InvalidRequestException e) {
+                    // Stripe 明确拒绝（如金额超过这笔付款剩余可退的部分），确定没有退出钱；限流、幂等冲突、网络异常是别的异常类型
+                    log.warn("Stripe 拒绝退款 order={} code={}", order.getOrderNo(), e.getCode());
+                    return new RefundState(null, "failed");
+                }
             }
             return new RefundState(refund.getId(), refund.getStatus());
         } catch (StripeException e) {

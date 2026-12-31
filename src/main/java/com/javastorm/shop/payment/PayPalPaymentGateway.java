@@ -197,8 +197,17 @@ public class PayPalPaymentGateway implements PaymentGateway {
                         "value", amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
                 )
         );
-        JsonNode res = postJson("/v2/payments/captures/" + captureId + "/refund", body,
-                "storm-pp-refund-" + order.getOrderNo() + "-" + requestId);
+        JsonNode res;
+        try {
+            res = postJson("/v2/payments/captures/" + captureId + "/refund", body,
+                    "storm-pp-refund-" + order.getOrderNo() + "-" + requestId);
+        } catch (UnprocessableException e) {
+            if (e.mayHaveRefunded) {
+                throw e;
+            }
+            // PayPal 明确拒绝（如金额超过剩余可退的部分），确定没有退出钱
+            return new RefundResult(null, "failed");
+        }
         return new RefundResult(res.path("id").asText(""), normalizeRefundStatus(res.path("status").asText("")));
     }
 
@@ -283,6 +292,9 @@ public class PayPalPaymentGateway implements PaymentGateway {
                 }
                 if (res.statusCode() < 200 || res.statusCode() >= 300) {
                     log.warn("PayPal API 调用失败 status={} uri={} body={}", res.statusCode(), req.uri(), res.body());
+                    if (res.statusCode() == 422) {
+                        throw new UnprocessableException(res.body());
+                    }
                     if (isRejection(res.statusCode())) {
                         // PayPal 正常、只是拒绝了这次请求（如付款方式被拒 422），不计入熔断
                         throw new RemoteRejectedException("error.payment.rejected", "PayPal 拒绝了这次付款请求，请换一种付款方式或稍后再试");
@@ -298,6 +310,17 @@ public class PayPalPaymentGateway implements PaymentGateway {
                 throw new BusinessException("error.payment.unavailable", "PayPal 支付服务暂时不可用，请稍后再试");
             }
         }, "error.payment.unavailable", "PayPal 支付服务暂时不可用，请稍后再试");
+    }
+
+    /** 422：请求没有通过 PayPal 的业务检查。和其他拒绝一样不计入熔断。 */
+    private static final class UnprocessableException extends RemoteRejectedException {
+        /** PayPal 认为是重复请求：之前那次可能已经退款成功，不能当成“确定没退”。 */
+        private final boolean mayHaveRefunded;
+
+        private UnprocessableException(String body) {
+            super("error.payment.rejected", "PayPal 拒绝了这次付款请求，请换一种付款方式或稍后再试");
+            mayHaveRefunded = body.contains("DUPLICATE_REFUND") || body.contains("PREVIOUS_REQUEST_IN_PROGRESS");
+        }
     }
 
     /** 4xx 是 PayPal 拒绝了请求；408 超时和 429 限流仍按服务不可用处理。 */

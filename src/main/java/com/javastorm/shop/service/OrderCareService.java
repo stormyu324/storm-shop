@@ -253,7 +253,8 @@ public class OrderCareService {
             detail = join("已收到退货" + (note == null || note.isBlank() ? "" : "：" + note), restock(order, restock));
             startRefund(order, a);
         } else if ("CONFIRM_MANUAL".equals(action)) {
-            if (!"MANUAL_REQUIRED".equals(a.getState()) || note == null || note.isBlank()) {
+            // FAILED 也可以确认：钱已经在支付平台后台退掉时，再自动退款只会一直被拒绝
+            if (!Set.of("MANUAL_REQUIRED", "FAILED").contains(a.getState()) || note == null || note.isBlank()) {
                 throw new BusinessException("请核实线下退款并填写退款凭据");
             }
             finish(order, a);
@@ -450,7 +451,7 @@ public class OrderCareService {
             } else if (Set.of("failed", "canceled").contains(result.status())) {
                 a.setState("FAILED");
                 a.setProviderFailed(true);
-                a.setDecisionNote("支付平台退款失败，请核查后重试");
+                a.setDecisionNote("支付平台没有完成这笔退款；请到支付平台核查剩余可退金额，再重新批准（可以改金额），已在平台退款的请直接确认");
             }
             a.setNextAttempt(LocalDateTime.now().plusMinutes(5));
         } else {

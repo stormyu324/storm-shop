@@ -46,6 +46,7 @@ public interface PaymentGateway {
     /**
      * 退款 amount（可以小于订单金额，即部分退款）。refundId 不为空时只查询这笔退款的结果。
      * requestId 每笔售后退款唯一，用作支付平台的幂等键，重复调用不会重复退款。
+     * 支付平台明确拒绝、确定没有退出钱时返回状态 failed（没有退款编号时 id 为 null）；结果不明确（网络、服务异常）时抛 BusinessException。
      */
     RefundResult refund(CustomerOrder order, java.math.BigDecimal amount, String requestId, String refundId);
 

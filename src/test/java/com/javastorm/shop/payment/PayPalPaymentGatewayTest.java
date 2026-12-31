@@ -4,6 +4,7 @@ import com.javastorm.shop.domain.Currency;
 import com.javastorm.shop.domain.CustomerOrder;
 import com.javastorm.shop.domain.OrderItem;
 import com.javastorm.shop.domain.Product;
+import com.javastorm.shop.service.BusinessException;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,8 @@ class PayPalPaymentGatewayTest {
     private AtomicInteger tokenCalls;
     private final AtomicInteger captureCalls = new AtomicInteger();
     private volatile String captureStatus = "COMPLETED";
+    private volatile int refundStatus = 201;
+    private volatile String refundBody = "{\"id\":\"REF-888\",\"status\":\"COMPLETED\"}";
     private PayPalPaymentGateway gateway;
 
     @BeforeEach
@@ -91,7 +94,7 @@ class PayPalPaymentGatewayTest {
         });
 
         server.createContext("/v2/payments/captures/CAP-999/refund", exchange ->
-                reply(exchange, 201, "{\"id\":\"REF-888\",\"status\":\"COMPLETED\"}"));
+                reply(exchange, refundStatus, refundBody));
 
         server.start();
         String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
@@ -181,6 +184,26 @@ class PayPalPaymentGatewayTest {
         }
         assertThat(gateway.createCheckout(sampleOrder(), "https://shop.example.com", true).sessionId())
                 .isEqualTo("paypal:PP-ORDER-100");
+    }
+
+    @Test
+    void rejectedRefundIsAFailureButPossibleDuplicatesStayAmbiguous() {
+        CustomerOrder order = new CustomerOrder();
+        order.setOrderNo("ORD-2026-0001");
+        order.setCurrency(Currency.USD);
+        order.setPaymentSessionId("paypal:PP-ORDER-100");
+        refundStatus = 422;
+        refundBody = "{\"details\":[{\"issue\":\"REFUND_AMOUNT_EXCEEDED\"}]}";
+        assertThat(gateway.refund(order, new BigDecimal("5.00"), "9", null))
+                .isEqualTo(new PaymentGateway.RefundResult(null, "failed"));
+
+        refundBody = "{\"details\":[{\"issue\":\"DUPLICATE_REFUND\"}]}";
+        assertThatThrownBy(() -> gateway.refund(order, new BigDecimal("5.00"), "9", null))
+                .isInstanceOf(BusinessException.class);
+        refundStatus = 409;
+        refundBody = "{\"details\":[{\"issue\":\"PREVIOUS_REQUEST_IN_PROGRESS\"}]}";
+        assertThatThrownBy(() -> gateway.refund(order, new BigDecimal("5.00"), "9", null))
+                .isInstanceOf(BusinessException.class);
     }
 
     @Test
