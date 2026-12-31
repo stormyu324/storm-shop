@@ -89,7 +89,7 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
-            <version>2.59.9</version>
+            <version>2.61.6</version>
         </dependency>
         <!-- 定时任务分布式锁（基于 JDBC，同时兼容 H2 与 MySQL 集群） -->
         <dependency>
@@ -126,7 +126,7 @@
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.3.0</version>
+            <version>3.27.0</version>
         </dependency>
         <dependency>
             <groupId>com.stripe</groupId>
@@ -137,7 +137,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.8.17</version>
+            <version>2.10.3</version>
         </dependency>
         <dependency>
             <groupId>org.apache.commons</groupId>
